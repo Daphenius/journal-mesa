@@ -1098,8 +1098,8 @@ const Menu = {
     }
     document.body.append(el);
     const r = el.getBoundingClientRect();
-    el.style.left = `${Math.min(ev.clientX, window.innerWidth - r.width - 8)}px`;
-    el.style.top = `${Math.min(ev.clientY, window.innerHeight - r.height - 8)}px`;
+    el.style.left = `${Math.max(8, Math.min(ev.clientX, window.innerWidth - r.width - 8))}px`;
+    el.style.top = `${Math.max(8, Math.min(ev.clientY, window.innerHeight - r.height - 8))}px`;
     this.el = el;
     setTimeout(() => {
       this._fora = (e) => { if (!el.contains(e.target)) this.fechar(); };

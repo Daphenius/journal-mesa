@@ -1,5 +1,27 @@
 # Histórico de versões — Journal da Mesa
 
+## 6.0.0
+
+### Tablets e celulares
+- **A janela se ajusta à largura.** Em janela estreita (celular, tablet em pé ou a janela encolhida no computador) a lista de páginas vira uma **gaveta**: o botão ☰ ao lado das abas abre e fecha, tocar numa página fecha sozinho, e a página fica com a largura toda. Sem nenhuma página aberta, a lista ocupa a janela.
+- **Tela cheia no celular.** Em telas pequenas o Journal abre ocupando a tela inteira e acompanha o aparelho quando ele gira. Com o celular deitado a lista também vira gaveta, porque a tela é baixa demais para ela ficar ao lado.
+- **Menu sem botão direito.** No toque, cada página e pasta da lista tem um botão **⋮** que abre o mesmo menu do botão direito. Segurar o dedo (toque longo) também abre o menu, inclusive nas abas e nas imagens. No celular o menu sobe da base da tela, com botões grandes.
+- **Mover para a pasta…** Opção nova no menu de páginas e de pastas (mestre): escolhe a pasta numa lista, com o caminho completo das subpastas. Faz o mesmo que arrastar, e vale também no computador.
+- **Alvos para o dedo.** No toque, as linhas da lista, as abas, os botões do cabeçalho e do rodapé e os menus ficam maiores; os controles que só apareciam com o mouse em cima passam a estar no ⋮. Os campos usam letra de 16 px para o iPhone não aproximar a tela ao digitar.
+- **Páginas em tela estreita.** O cabeçalho passa os botões para uma linha própria, as linhas de item da loja e do baú se dividem em andares (nome em cima; preço, estoque e botões embaixo), as sub-abas rolam de lado e os formulários de NPC, conexões e configurações da loja se empilham.
+- **Tablet deitado e janelas médias.** Com a lista ao lado e pouco espaço, o nome do item ganha a linha de cima em vez de se espremer numa coluna estreita, e a lista alargada à mão não passa de 42% da janela.
+- **Rastreador de missões** fica dentro da tela em telas estreitas.
+- Com mouse e janela larga, nada muda.
+
+### Ainda pede mouse
+- Ordenar páginas e pastas à mão (arrastar para antes ou depois).
+- Arrastar itens, atores e magias da barra lateral do Foundry para lojas, missões, baús e divindades.
+
+### Por dentro
+- Tudo com recursos nativos: consultas de contêiner do CSS (a janela responde à própria largura), `(pointer: coarse)` para o toque e eventos de ponteiro do navegador para o toque longo. Sem biblioteca externa.
+- Teste novo `tests/janela.test.mjs` (gaveta, ⋮ e Mover para a pasta…), incluído no `npm test`.
+- O README dizia 5.9.0, Foundry 14.369 e D&D 5e 6.0.6; agora acompanha o `module.json`.
+
 ## 5.9.1
 
 - Atualizado para o Foundry VTT 14.370 e o D&D 5e 6.1.0 (versões mais recentes).

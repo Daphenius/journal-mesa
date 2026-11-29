@@ -10,7 +10,7 @@ Se encontrar bugs ou tiver sugestões, abra uma [issue](https://github.com/Daphe
 
 ---
 
-**Versão 5.9.0** · Foundry VTT 14 (mínimo; verificado no 14.369) · D&D 5e 5.0 a 6.0.6 · Português e English · Licença MIT · ✅ Testado no Foundry VTT e D&D 5e
+**Versão 6.0.0** · Foundry VTT 14 (mínimo; verificado no 14.370) · D&D 5e 5.0 a 6.1.0 · Português e English · Licença MIT · ✅ Testado no Foundry VTT e D&D 5e
 
 Toda versão é testada pelo autor dentro do Foundry VTT, com o D&D 5e, antes de ser publicada. Mesmo assim, faça backup do mundo antes de atualizar.
 
@@ -37,6 +37,8 @@ Uma **janela única com abas** para tudo o que o mestre anota sobre o mundo: NPC
 **Quem vê.** O olho abre a janela *Quem vê* (nível para todos e por jogador). **Limitado** mostra a página sem as caixas de texto, e cada caixa tem o próprio olho para **revelar por partes**. **Bolinhas** com a inicial de quem tem acesso aparecem no Journal e na barra lateral. O **megafone** abre a página na tela dos jogadores que podem vê-la; o botão direito numa imagem mostra só a imagem.
 
 **Enquadramento.** No modo de edição, o botão no canto do retrato abre *Ajustar enquadramento*: arraste a imagem para escolher o foco (o rosto, por exemplo) e aproxime com a rolagem do mouse. Vale para o retrato, a miniatura da lista e os links das Conexões; o arquivo da imagem não muda.
+
+**Tablets e celulares.** A janela se ajusta à largura que tem. Estreita (celular, tablet em pé ou a janela encolhida no computador), a lista de páginas vira uma gaveta, aberta pelo botão ☰ ao lado das abas, e a página ocupa a largura toda; lojas, missões e formulários se reorganizam para caber. No celular o Journal abre em tela cheia e acompanha o aparelho quando ele gira. No toque, cada página e pasta da lista tem um botão **⋮** com o mesmo menu do botão direito, e segurar o dedo (toque longo) abre esse menu também nas abas e nas imagens. *Mover para a pasta…*, no menu, faz o que o arrastar faz no computador. Ainda pedem mouse: ordenar páginas e pastas à mão e arrastar itens, atores e magias da barra lateral do Foundry para lojas, missões, baús e divindades. O Foundry em si não foi feito para telas de celular; o Journal cuida da própria janela.
 
 **Links e fichas.** Links `@UUID[...]` abrem no Journal da Mesa, na aba certa. Com "Abrir diários sempre no Journal da Mesa" ligado, qualquer abertura (barra lateral, notas no mapa, macros, outros módulos) vai para o Journal, se o diário usar a ficha padrão ou a ficha "Journal da Mesa"; diários com ficha de outro módulo (Heavy Lore, Monk's...) abrem nela. Páginas PDF abrem no leitor do Foundry com barra de busca.
 
@@ -144,7 +146,7 @@ Os textos ficam em `lang/pt-BR.json` e `lang/en.json`, sob `JMESA`, agrupados po
 - `paginas/` — **um arquivo por tipo de página** (`npc.js`, `loja.js`, `missao.js`, `divindade.js`...) e os painéis `linha-do-tempo.js`, `nexus.js` e `regras.js`; cada um exporta o HTML, as ações, os ouvintes, o que aceita arrastado e os seletores de data. `index.js` registra tudo; `comum.js`, `conexoes.js`, `calendario.js` e `estoque.js` são compartilhados;
 - `jornal/` — Jornal de Notícias (`automatico.js`: edições automáticas); `lojas/tabelas.js` — tabelas das lojas; `lojas/economia.js` — lojas ligadas à Monetização; `idioma.js` — `T("Area.Chave")` lê `lang/`.
 
-Fora de `scripts/`: `docs/` (imagens e `AUDITORIA.md`, a auditoria de segurança), `.github/workflows/release.yml` (monta e anexa o ZIP na release), `tests/` (Foundry simulado em Node; `npm test` roda `formato.test.mjs`, `pedidos.test.mjs`, `economia.test.mjs`, `i18n.test.mjs` e `icones.test.mjs`) e `tools/i18n-migrar.mjs` (chaves de idioma). `tests/` e `tools/` não vão no ZIP. Um erro no console (F12) mostra em qual arquivo aconteceu.
+Fora de `scripts/`: `docs/` (imagens e `AUDITORIA.md`, a auditoria de segurança), `.github/workflows/release.yml` (monta e anexa o ZIP na release), `tests/` (Foundry simulado em Node; `npm test` roda `formato.test.mjs`, `pedidos.test.mjs`, `economia.test.mjs`, `i18n.test.mjs`, `icones.test.mjs` e `janela.test.mjs`) e `tools/i18n-migrar.mjs` (chaves de idioma). `tests/` e `tools/` não vão no ZIP. Um erro no console (F12) mostra em qual arquivo aconteceu.
 
 ## Contribuir
 

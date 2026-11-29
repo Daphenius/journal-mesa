@@ -1620,3 +1620,206 @@ li.jm-com-nota .entry-name::after { content: " \f249"; font-family: "Font Awesom
 .jm-config-economia .desligado, .jm-config-economia .jm-sub-linha.desligado { opacity: .5; }
 .jm-ajuste.jm-eco { margin-left: 4px; }
 .jm-eco-aviso { opacity: .9; }
+
+/* ===================== 6.0 — tablets e celulares ===================== */
+/* Tudo aqui é CSS nativo. A janela responde à PRÓPRIA largura (consulta de contêiner), então vale para
+   celular, tablet em pé e também para quem deixa a janela estreita no computador. O que depende de toque
+   usa (pointer: coarse); com mouse nada muda. */
+#journal-mesa.jm-janela > .window-content { container: jm / inline-size; }
+.jm-janela { max-width: 100vw; max-height: 100dvh; }
+
+/* peças que só aparecem na janela estreita ou no toque */
+.jm-raiz .jm-lista-btn { display: none; }
+.jm-lateral-fundo { display: none; }
+.jm-mais { display: none; }
+
+/* menu de botão direito: nunca passa da tela (rola por dentro) */
+.jm-menu { max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }
+
+/* ---------- janela média (até 1000 px): menos margem em volta da página ---------- */
+@container jm (max-width: 1000px) {
+  /* a lista alargada à mão não toma mais que 42% da janela */
+  .jm-raiz { grid-template-columns: min(var(--jm-lateral, 300px), 42%) minmax(0, 1fr); }
+  .jm-conteudo { padding: 22px 24px 56px; }
+  .jm-raiz h1.jm-titulo { font-size: 28px; }
+}
+/* pouco espaço para a página (lista ao lado até 1000 px, ou coluna única até 620 px):
+   os botões do cabeçalho sobem para uma linha própria e o título fica com a largura toda */
+@container jm ((max-width: 620px) or ((min-width: 761px) and (max-width: 1000px))) {
+  .jm-cabecalho { flex-wrap: wrap; gap: 12px 18px; }
+  .jm-cab-botoes { order: -1; flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; }
+  .jm-cab-texto { flex: 1 1 0; }
+}
+
+/* ---------- janela estreita (até 760 px): uma coluna, lista em gaveta ---------- */
+@container jm (max-width: 760px) {
+  .jm-raiz { grid-template-columns: minmax(0, 1fr); position: relative; overflow: hidden; }
+  .jm-lateral {
+    position: absolute; z-index: 30; top: 0; bottom: 0; left: 0;
+    width: min(88%, 360px);
+    transform: translateX(-104%); visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
+  }
+  .jm-raiz.jm-lista-aberta .jm-lateral,
+  .jm-raiz.jm-sem-pagina .jm-lateral { transform: none; visibility: visible; transition: transform 0.2s ease, visibility 0s; }
+  .jm-raiz.jm-sem-pagina .jm-lateral { width: 100%; box-shadow: none; border-right: none; }
+  .jm-raiz.jm-lista-aberta:not(.jm-sem-pagina) .jm-lateral-fundo { display: block; position: absolute; inset: 0; z-index: 25; background: rgba(0, 0, 0, 0.45); }
+  .jm-lateral-borda { display: none; }
+  .jm-raiz .jm-lista-btn {
+    display: inline-flex; align-self: center; justify-content: center; flex: 0 0 auto;
+    width: 38px; height: 36px; padding: 0; border-color: transparent; background: transparent; color: var(--jm-texto); font-size: 16px;
+  }
+  .jm-abas { padding: 0 8px; gap: 4px; }
+  .jm-aba, .jm-aba.ativa { max-width: 170px; }
+  .jm-fechar-todas { font-size: 0; padding: 8px; }
+  .jm-fechar-todas i { font-size: 14px; }
+}
+
+/* celular deitado: a janela é larga, mas baixa demais para a lista ficar ao lado — mesma gaveta */
+@media (max-height: 520px) {
+  #journal-mesa .jm-raiz { grid-template-columns: minmax(0, 1fr); position: relative; overflow: hidden; }
+  #journal-mesa .jm-lateral {
+    position: absolute; z-index: 30; top: 0; bottom: 0; left: 0;
+    width: min(88%, 360px);
+    transform: translateX(-104%); visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
+  }
+  #journal-mesa .jm-raiz.jm-lista-aberta .jm-lateral,
+  #journal-mesa .jm-raiz.jm-sem-pagina .jm-lateral { transform: none; visibility: visible; transition: transform 0.2s ease, visibility 0s; }
+  #journal-mesa .jm-raiz.jm-sem-pagina .jm-lateral { width: 100%; box-shadow: none; border-right: none; }
+  #journal-mesa .jm-raiz.jm-lista-aberta:not(.jm-sem-pagina) .jm-lateral-fundo { display: block; position: absolute; inset: 0; z-index: 25; background: rgba(0, 0, 0, 0.45); }
+  #journal-mesa .jm-lateral-borda { display: none; }
+  #journal-mesa .jm-raiz .jm-lista-btn {
+    display: inline-flex; align-self: center; justify-content: center; flex: 0 0 auto;
+    width: 38px; height: 36px; padding: 0; border-color: transparent; background: transparent; color: var(--jm-texto); font-size: 16px;
+  }
+  #journal-mesa .jm-abas { min-height: 40px; }
+  /* sem a lista ao lado sobra largura: os botões do cabeçalho voltam para a direita do título */
+  #journal-mesa .jm-cabecalho { flex-wrap: nowrap; }
+  #journal-mesa .jm-cab-botoes { order: 0; flex: 0 0 auto; }
+  #journal-mesa .jm-conteudo { padding-top: 14px; }
+  #journal-mesa .jm-av.grande { width: 72px; height: 72px; border-radius: 16px; }
+  #journal-mesa .jm-av-icone.grande { font-size: 30px; }
+}
+
+/* ---------- janela de 621 a 1180 px (tablet em pé ou deitado): o nome do item ganha a linha de cima ---------- */
+@container jm ((min-width: 621px) and (max-width: 1180px)) {
+  .jm-produto {
+    grid-template-columns: 40px minmax(0, 1fr) auto auto;
+    grid-template-areas: "img nome nome nome" "img preco qtd acoes";
+    gap: 4px 12px;
+  }
+  .jm-produto > :first-child { grid-area: img; align-self: start; }
+  .jm-produto > .nome { grid-area: nome; }
+  .jm-produto > .preco { grid-area: preco; }
+  .jm-produto > .qtd { grid-area: qtd; }
+  .jm-produto > .acoes { grid-area: acoes; }
+}
+
+/* ---------- página com menos de 620 px: linhas de item em três andares ---------- */
+@container jm ((max-width: 620px) or ((min-width: 761px) and (max-width: 900px))) {
+  /* loja e baú: imagem + nome em cima, preço e estoque no meio, botões embaixo */
+  .jm-produto {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas: "img nome nome" "img preco qtd" "acoes acoes acoes";
+    gap: 4px 10px;
+  }
+  .jm-produto > :first-child { grid-area: img; align-self: start; }
+  .jm-produto > .nome { grid-area: nome; }
+  .jm-produto > .preco { grid-area: preco; }
+  .jm-produto > .qtd { grid-area: qtd; justify-self: end; }
+  .jm-produto > .acoes { grid-area: acoes; flex-wrap: wrap; margin-top: 4px; }
+  .jm-oferta { grid-template-columns: 48px minmax(0, 1fr); }
+  .jm-oferta > :last-child:not(:nth-child(-n+2)) { grid-column: 1 / -1; }
+  .jm-add-link, .jm-ligar-filtro, .jm-festa-ligar { grid-template-columns: minmax(0, 1fr); }
+  .jm-ligar-filtro select { min-width: 0; }
+  .jm-chances, .jm-chances.cinco { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+  .jm-entrega-item { flex-wrap: wrap; }
+  .jm-entrega-item select { width: 100%; }
+  .jm-barra label { min-width: 120px; }
+  .jm-config-negocio label, .jm-config-negocio label.curto { min-width: 0; flex: 1 1 130px; }
+  .jm-janela .jm-regra-novo-coment { grid-template-columns: minmax(0, 1fr) auto; }
+  .jm-janela .jm-regra-novo-coment > :first-child { grid-column: 1 / -1; }
+}
+
+/* ---------- janela de celular (até 560 px): conteúdo enxuto ---------- */
+@container jm (max-width: 560px) {
+  .jm-conteudo { padding: 14px 12px 52px; }
+  .jm-cabecalho { gap: 10px 12px; margin-bottom: 8px; }
+  .jm-av.grande { width: 72px; height: 72px; border-radius: 16px; }
+  .jm-av-icone.grande { font-size: 30px; }
+  .jm-retrato.editavel::after { border-radius: 16px; }
+  .jm-raiz h1.jm-titulo { font-size: 23px; }
+  .jm-raiz input.jm-titulo { font-size: 20px; }
+  .jm-secao { margin-top: 12px; padding: 14px 12px; }
+  .jm-sub-campo { min-width: 0; flex: 1 1 120px; }
+  .jm-npc-grade { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .jm-npc-textos { grid-template-columns: minmax(0, 1fr); }
+  /* sub-abas (loja, divindade, regras): numa linha só, rolando de lado se não couberem */
+  .jm-subabas { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .jm-raiz .jm-subabas button { flex: 0 0 auto; white-space: nowrap; }
+  .jm-boas-vindas { margin: 40px auto; }
+  /* o dia do mundo vira uma etiqueta com fundo, para não se misturar com o texto que passa por baixo */
+  .jm-dia-canto { right: 8px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: var(--jm-superficie); border: 1px solid var(--jm-borda); opacity: 1; text-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jm-lateral { transition: none !important; }
+}
+
+/* ---------- toque: dedo no lugar do mouse ---------- */
+@media (pointer: coarse) {
+  .jm-raiz { touch-action: manipulation; }
+  .jm-conteudo, .jm-lista { overscroll-behavior: contain; }
+
+  /* o iPhone aproxima a tela ao focar um campo com letra menor que 16 px */
+  .jm-raiz input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+  .jm-raiz select,
+  .jm-raiz textarea { font-size: 16px; }
+
+  /* lista: linhas mais altas, "⋮" no lugar do botão direito, controles da pasta dentro do "⋮" */
+  .jm-item { min-height: 48px; padding: 7px 4px 7px 8px; }
+  .jm-pasta-linha { min-height: 44px; padding: 6px 4px 6px 10px; }
+  .jm-item, .jm-aba, .jm-pasta-linha, .jm-conteudo img { -webkit-touch-callout: none; }
+  .jm-item, .jm-aba { -webkit-user-select: none; user-select: none; }
+  .jm-pasta-linha .jm-pasta-ctrl,
+  .jm-pasta-linha:hover .jm-pasta-ctrl { display: none; }
+  .jm-mais {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 34px; height: 36px; margin-left: 2px; border-radius: 8px; color: inherit; opacity: 0.7; cursor: pointer;
+  }
+  .jm-mais:active { background: rgba(127, 127, 127, 0.25); opacity: 1; }
+
+  /* botões e abas com alvo de dedo */
+  .jm-raiz .jm-rodape button { min-height: 40px; }
+  .jm-raiz .jm-cab-botoes button { min-width: 40px; height: 40px; }
+  .jm-raiz .jm-subabas button { min-height: 38px; }
+  .jm-criar-btn { min-height: 48px; }
+  .jm-raiz .jm-criar-painel .jm-criar-btns button,
+  .jm-raiz .jm-filtro-painel .jm-chip { min-height: 42px; }
+  .jm-criar-topo a { padding: 8px 10px; }
+  .jm-abas { min-height: 48px; }
+  .jm-aba-x { padding: 8px; font-size: 13px; opacity: 0.7; }
+  .jm-filtro-btn { min-width: 40px; height: 36px; }
+  .jm-dia-canto { opacity: 1; font-size: 13px; }
+  .jm-dia-canto a { padding: 6px 8px; }
+  .jm-lateral-borda { width: 20px; right: -10px; touch-action: none; }
+
+  /* o retrato editável mostra a câmera sem precisar passar o mouse */
+  .jm-retrato.editavel::after { opacity: 0.55; }
+
+  .jm-menu { min-width: 240px; padding: 6px; border-radius: 14px; }
+  .jm-menu button { padding: 12px 12px; font-size: 15px; gap: 12px; }
+  .jm-menu button i { width: 20px; }
+}
+/* celular: o menu sobe da base da tela, na largura toda */
+@media (pointer: coarse) and (max-width: 600px) {
+  .jm-menu { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; max-height: 76dvh; }
+}
+
+/* rastreador de missões: em tela estreita fica no canto, dentro da tela */
+@media (max-width: 700px) {
+  #jm-rastreador { top: 56px; right: 8px; width: min(260px, calc(100vw - 16px)); max-height: 40vh; }
+}
