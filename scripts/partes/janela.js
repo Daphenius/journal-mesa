@@ -12,7 +12,7 @@ import { cabecalho, contexto, descricao, montarEditor, notas, segredos, seloMonk
 import { secaoCalendario } from "../paginas/calendario.js";
 import { secaoConexoes } from "../paginas/conexoes.js";
 import { renovarEstoques } from "../paginas/loja.js";
-import { Dialogo, FP, LV, MOD, Menu, NOVOS, STATUS, TEMAS, TIPOS, abrirFichaPadrao, abrirImagem, abrirPermissoes, alternarFixado, alternarPastaOculta, enquadre, estiloEnquadre, analisar, apagarEntrada, avatar, chat, baixarJson, bolinhasDono, corDaPasta, criarBauDoCombate, criarTipo, diaAtual, dicaNota, editarNotaMestre, ehGM, entradaOculta, entradas, esc, estaVisivel, estadoSecao, exportarPasta, fixados, garantirObjeto, importarJson, importarDoMonks, dadosSet, mostrarAosJogadores, mostrarImagem, nomeDoTipoDePagina, nomeTema, notaMestre, pastaMarcadaOculta, pastaOculta, pedir, revelarPara, temModulo, tiposDePagina, visibilidade } from "../nucleo.js";
+import { Dialogo, FP, LV, MOD, Menu, NOVOS, STATUS, TEMAS, TIPOS, abrirFichaPadrao, abrirImagem, abrirPermissoes, alternarFixado, alternarPastaOculta, enquadre, estiloEnquadre, analisar, apagarEntrada, avatar, chat, baixarJson, bolinhasDono, caminhoDaPasta, corDaPasta, criarBauDoCombate, criarTipo, diaAtual, dicaNota, editarNotaMestre, ehGM, entradaOculta, entradas, esc, estaVisivel, estadoSecao, exportarPasta, fixados, garantirObjeto, importarJson, importarDoMonks, dadosSet, mostrarAosJogadores, mostrarImagem, nomeDoTipoDePagina, nomeTema, notaMestre, pastaMarcadaOculta, pastaOculta, pedir, revelarPara, temModulo, tiposDePagina, visibilidade } from "../nucleo.js";
 
 /* ---------------- janela principal ---------------- */
 
@@ -69,6 +69,42 @@ function guardarLateral(px) {
   try { localStorage.setItem(CHAVE_LATERAL, String(limitarLateral(px))); } catch { /* sem armazenamento: só não lembra */ }
 }
 
+/* ---------- toque (6.0): celular e tablet ---------- */
+
+/** Celular: o menor lado da tela tem até 600 px. Tablets e computadores ficam de fora. */
+const telaPequena = () => Math.min(window.innerWidth || 1280, window.innerHeight || 800) <= 600;
+
+/** Momento do último toque longo que abriu um menu: o clique e o arrastar que vêm logo depois são ignorados. */
+let toqueLongoEm = 0;
+const acabouDeAbrirMenu = () => Date.now() - toqueLongoEm < 800;
+
+/** Menu de contexto de um elemento: botão direito no mouse e toque longo no dedo ou na caneta.
+ *  O Android já manda "contextmenu" no toque longo; o iPhone e o iPad não mandam, então o toque longo
+ *  é medido aqui (dedo parado por 450 ms). Se o "contextmenu" chegar antes, o temporizador é cancelado. */
+function menuDeContexto(el, abrir) {
+  let cancelar = null;
+  el.addEventListener("contextmenu", (ev) => { cancelar?.(); abrir(ev); });
+  el.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType === "mouse" || ev.target.closest?.(".jm-mais")) return;
+    cancelar?.();
+    const x = ev.clientX, y = ev.clientY;
+    const mover = (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) cancelar?.(); };
+    const tempo = setTimeout(() => {
+      cancelar?.();
+      toqueLongoEm = Date.now();
+      abrir({ clientX: x, clientY: y, target: ev.target, preventDefault() {}, stopPropagation() {} });
+    }, 450);
+    cancelar = () => {
+      clearTimeout(tempo);
+      el.removeEventListener("pointermove", mover);
+      for (const n of ["pointerup", "pointercancel", "pointerleave"]) el.removeEventListener(n, cancelar);
+      cancelar = null;
+    };
+    el.addEventListener("pointermove", mover);
+    for (const n of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(n, cancelar);
+  });
+}
+
 class JournalApp extends ApplicationV2 {
   abas = [];
   ativa = null;
@@ -86,13 +122,17 @@ class JournalApp extends ApplicationV2 {
   verOcultas = false;
   editorAtivo = false;
   _ultima = null;
+  /** Janela estreita (celular, tablet em pé): a lista de páginas vira uma gaveta; aqui fica se ela está aberta. */
+  listaAberta = false;
 
-  /** Tamanho inicial proporcional à tela (5.5): grande em monitores grandes, sem passar da tela nos pequenos. */
+  /** Tamanho inicial proporcional à tela (5.5): grande em monitores grandes, sem passar da tela nos pequenos.
+   *  Em celular (6.0) a janela ocupa a tela inteira. */
   constructor(options = {}) {
     const W = window.innerWidth || 1280, H = window.innerHeight || 800;
     const width = Math.min(1480, Math.max(Math.min(1060, W - 20), Math.round(W * 0.78)));
     const height = Math.min(1000, Math.max(Math.min(760, H - 20), Math.round(H * 0.88)));
-    super(foundry.utils.mergeObject({ position: { width, height } }, options, { inplace: false }));
+    const position = telaPequena() ? { left: 0, top: 0, width: W, height: H } : { width, height };
+    super(foundry.utils.mergeObject({ position }, options, { inplace: false }));
   }
 
   static DEFAULT_OPTIONS = {
@@ -104,6 +144,8 @@ class JournalApp extends ApplicationV2 {
     actions: {
       /* lista lateral, abas e barra */
       abrir: JournalApp._abrir,
+      alternarLista: JournalApp._alternarLista,
+      menuItem: JournalApp._menuItem,
       fecharAba: JournalApp._fecharAba,
       fecharTodas: JournalApp._fecharTodas,
       fixar: JournalApp._fixar,
@@ -162,6 +204,7 @@ class JournalApp extends ApplicationV2 {
     if (!this.abas.includes(id)) this.abas.push(id);
     if (this.ativa !== id) { this.forcarRaiz = false; this.editando = false; this.subLoja = "semanal"; this.subDeus = "geral"; this.conFiltro = null; this.iconesAbertos = false; }
     this.ativa = id;
+    this.listaAberta = false;
     if (editar) this.editando = true;
     const abertas = this.abertas; let mudou = false;
     for (let p = e.folder; p; p = p.folder) if (!abertas.has(p.id)) { abertas.add(p.id); mudou = true; }
@@ -220,7 +263,7 @@ class JournalApp extends ApplicationV2 {
               <a data-action="novaPasta" data-id="${f.id}" data-tooltip="${T("Janela.NovaSubpasta")}"><i class="fa-solid fa-folder-plus"></i></a>
               <a data-action="ocultarPasta" data-id="${f.id}" data-tooltip="${pastaMarcadaOculta(f) ? T("Janela.MostrarPasta") : T("Janela.OcultarPastaVaiParaOcultos")}"><i class="fa-solid ${pastaMarcadaOculta(f) ? "fa-eye" : "fa-eye-slash"}"></i></a>
               <a data-action="editarPasta" data-id="${f.id}" data-tooltip="${T("Janela.ConfigurarPasta")}"><i class="fa-solid fa-gear"></i></a>
-            </span>` : ""}
+            </span><a class="jm-mais" data-action="menuItem" aria-label="${T("Janela.MaisOpcoes")}"><i class="fa-solid fa-ellipsis-vertical"></i></a>` : ""}
           </div>
           <div class="jm-pasta-filhos">${aberta || mostrarTudo ? nivel(f.id, f.sorting) : ""}</div>
         </div>`;
@@ -260,7 +303,7 @@ class JournalApp extends ApplicationV2 {
       data-uuid="${j.uuid}" data-tipo="${a.tipo}" data-busca="${esc((j.name + " " + sub).toLowerCase())}"
       data-drop="pasta" data-pasta="${j.folder?.id ?? ""}">
       ${avatar(img, a.tipo, "mini", enquadre(j))}
-      <div class="jm-item-txt"><b>${esc(j.name)}${nota ? ` <i class="fa-solid fa-note-sticky jm-nota-ico"></i>` : ""}</b><small>${esc(sub)}</small></div>${oculto}</div>`;
+      <div class="jm-item-txt"><b>${esc(j.name)}${nota ? ` <i class="fa-solid fa-note-sticky jm-nota-ico"></i>` : ""}</b><small>${esc(sub)}</small></div>${oculto}<a class="jm-mais" data-action="menuItem" aria-label="${T("Janela.MaisOpcoes")}"><i class="fa-solid fa-ellipsis-vertical"></i></a></div>`;
   }
 
   /* ---------- montagem do HTML ---------- */
@@ -350,7 +393,7 @@ class JournalApp extends ApplicationV2 {
       : especial ? await especial.html(null, this, { visiveis })
       : this.ativa ? await this._pagina(this._entry(), visiveis) : this._boasVindas();
 
-    return `<div class="jm-raiz" style="--jm-lateral:${larguraLateral()}px">
+    return `<div class="jm-raiz ${this.listaAberta ? "jm-lista-aberta" : ""} ${this.ativa ? "" : "jm-sem-pagina"}" style="--jm-lateral:${larguraLateral()}px">
       <aside class="jm-lateral">
         <div class="jm-lateral-borda" data-tooltip="${T("Janela.ArrasteParaAjustarALista")}"></div>
         <div class="jm-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="${T("Janela.Buscar")}" value="${esc(this.filtro)}">${filtroBtn}</div>
@@ -360,8 +403,9 @@ class JournalApp extends ApplicationV2 {
         ${criar}
         ${rodape}
       </aside>
+      <div class="jm-lateral-fundo" data-action="alternarLista"></div>
       <section class="jm-principal">
-        <nav class="jm-abas"><div class="jm-abas-lista">${abas || `<span class="jm-abas-vazio">${T("Janela.AbraUmaPaginaNaLista")}</span>`}</div>${fecharTodas}</nav>
+        <nav class="jm-abas"><button type="button" class="jm-lista-btn" data-action="alternarLista" data-tooltip="${T("Janela.ListaDePaginas")}" aria-label="${T("Janela.ListaDePaginas")}"><i class="fa-solid fa-bars"></i></button><div class="jm-abas-lista">${abas || `<span class="jm-abas-vazio">${T("Janela.AbraUmaPaginaNaLista")}</span>`}</div>${fecharTodas}</nav>
         <div class="jm-conteudo">${corpo}</div>
         <div class="jm-dia-canto">
           <span data-tooltip="${T("Janela.DiaDoMundoAsOfertas")}"><i class="fa-solid fa-sun"></i> ${T("Comum.Dia2")} ${diaAtual()}</span>
@@ -418,6 +462,7 @@ class JournalApp extends ApplicationV2 {
       document.removeEventListener("keydown", this._fecharMenus);
       this._fecharMenus = null;
     }
+    if (this._aoMudarTela) { window.removeEventListener("resize", this._aoMudarTela); this._aoMudarTela = null; }
     return super.close(options);
   }
 
@@ -538,6 +583,18 @@ class JournalApp extends ApplicationV2 {
       document.addEventListener("keydown", this._fecharMenus);
     }
 
+    /* celular: a janela acompanha a tela (girar o aparelho, barra do navegador que some e volta) */
+    if (!this._aoMudarTela) {
+      this._aoMudarTela = foundry.utils.debounce(() => {
+        if (this.rendered && telaPequena()) this.setPosition({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
+      }, 120);
+      window.addEventListener("resize", this._aoMudarTela);
+    }
+    /* depois de um toque longo abrir o menu, o clique que o navegador manda ao soltar o dedo não abre a página */
+    if (!root.dataset.jmToque) root.dataset.jmToque = "1", root.addEventListener("click", (ev) => {
+      if (acabouDeAbrirMenu()) { ev.preventDefault(); ev.stopPropagation(); }
+    }, true);
+
     /* borda da lateral: arrastar muda a largura (fica salva neste navegador); clique duplo volta ao padrão */
     const borda = root.querySelector(".jm-lateral-borda");
     const raiz = root.querySelector(".jm-raiz");
@@ -578,6 +635,7 @@ class JournalApp extends ApplicationV2 {
     })));
 
     root.querySelectorAll("[draggable=true][data-uuid]").forEach((el) => el.addEventListener("dragstart", (ev) => {
+      if (acabouDeAbrirMenu()) return ev.preventDefault();   // toque longo abriu o menu: não começa a arrastar
       ev.stopPropagation();
       const tipo = el.classList.contains("jm-pasta-linha") ? "Folder" : "JournalEntry";
       ev.dataTransfer.setData("text/plain", JSON.stringify({ type: tipo, uuid: el.dataset.uuid }));
@@ -616,11 +674,11 @@ class JournalApp extends ApplicationV2 {
     }));
 
     /* botão direito em imagens: mostrar aos jogadores */
-    root.querySelectorAll(".jm-conteudo img, .jm-conteudo .jm-av-icone").forEach((img) => img.addEventListener("contextmenu", (ev) => this._menuImagem(ev, img)));
+    root.querySelectorAll(".jm-conteudo img, .jm-conteudo .jm-av-icone").forEach((img) => menuDeContexto(img, (ev) => this._menuImagem(ev, img)));
 
-    /* botão direito */
-    root.querySelectorAll(".jm-item, .jm-aba").forEach((el) => el.addEventListener("contextmenu", (ev) => this._menuEntrada(ev, el.dataset.id)));
-    root.querySelectorAll(".jm-pasta-linha").forEach((el) => el.addEventListener("contextmenu", (ev) => this._menuPasta(ev, el.dataset.id)));
+    /* botão direito (ou toque longo) */
+    root.querySelectorAll(".jm-item, .jm-aba").forEach((el) => menuDeContexto(el, (ev) => this._menuEntrada(ev, el.dataset.id)));
+    root.querySelectorAll(".jm-pasta-linha").forEach((el) => menuDeContexto(el, (ev) => this._menuPasta(ev, el.dataset.id)));
 
     /* ouvintes de cada tipo de página e dos painéis (scripts/paginas) */
     ouvintesDasPaginas(this, root);
@@ -642,6 +700,7 @@ class JournalApp extends ApplicationV2 {
       gm && !["diario", "historia"].includes(a.tipo) && { icone: "fa-solid fa-pen", rotulo: T("Janela.Editar"), acao: () => this.abrirPagina(id, { editar: true }) },
       gm && { icone: "fa-solid fa-i-cursor", rotulo: T("Janela.Renomear"), acao: () => this._renomear(e) },
       gm && { icone: "fa-solid fa-note-sticky", rotulo: T("Janela.NotaDoMestre"), acao: () => editarNotaMestre(e) },
+      gm && { icone: "fa-solid fa-folder-tree", rotulo: T("Janela.MoverParaAPasta"), acao: () => this._escolherPasta(e) },
       gm && "-",
       gm && { icone: "fa-solid fa-user-check", rotulo: T("Janela.QuemVePorJogador"), acao: () => revelarPara(e) },
       gm && { icone: `fa-solid ${visivel ? "fa-eye-slash" : "fa-eye"}`, rotulo: visivel ? T("Janela.OcultarDeTodos") : T("Janela.MostrarATodos"), acao: () => e.update({ "ownership.default": visivel ? LV().NONE : LV().OBSERVER }) },
@@ -682,6 +741,7 @@ class JournalApp extends ApplicationV2 {
       { icone: "fa-solid fa-crosshairs", rotulo: T("Janela.CriarNovasPaginasAqui"), acao: () => { this.pastaAlvo = id; this.render(); } },
       { icone: "fa-solid fa-folder-plus", rotulo: T("Janela.NovaSubpasta"), acao: () => this._criarPasta(id) },
       { icone: "fa-solid fa-i-cursor", rotulo: T("Janela.Renomear"), acao: () => this._renomear(f) },
+      { icone: "fa-solid fa-folder-tree", rotulo: T("Janela.MoverParaAPasta"), acao: () => this._escolherPasta(f) },
       { icone: "fa-solid fa-gear", rotulo: T("Janela.ConfigurarNomeCorOrdem"), acao: () => f.sheet.render(true) },
       { icone: `fa-solid ${pastaMarcadaOculta(f) ? "fa-eye" : "fa-eye-slash"}`, rotulo: pastaMarcadaOculta(f) ? T("Janela.MostrarPasta") : T("Janela.OcultarPasta"), acao: () => alternarPastaOculta(f) },
       "-",
@@ -690,6 +750,25 @@ class JournalApp extends ApplicationV2 {
       "-",
       { icone: "fa-solid fa-trash", rotulo: T("Janela.ApagarPasta"), perigo: true, acao: () => f.deleteDialog() }
     ]);
+  }
+
+  /** Escolhe a pasta de destino numa lista (o mesmo que arrastar a página ou a pasta para dentro de outra). */
+  async _escolherPasta(doc) {
+    const ehPasta = doc.documentName === "Folder";
+    const dentroDe = (f) => { for (let p = f; p; p = p.folder) if (p.id === doc.id) return true; return false; };
+    const pastas = game.folders.filter((f) => f.type === "JournalEntry" && !(ehPasta && dentroDe(f)))
+      .map((f) => ({ id: f.id, nome: caminhoDaPasta(f).join(" / ") }))
+      .sort((a, b) => compararNomes(a.nome, b.nome));
+    const atual = doc.folder?.id ?? "";
+    const opcoes = [`<option value="" ${atual ? "" : "selected"}>${T("Janela.SemPastaRaiz")}</option>`,
+      ...pastas.map((f) => `<option value="${f.id}" ${f.id === atual ? "selected" : ""}>${esc(f.nome)}</option>`)].join("");
+    const destino = await Dialogo().prompt({
+      window: { title: T("Janela.MoverParaAPasta") },
+      content: `<p><b>${esc(doc.name)}</b></p><select name="pasta" autofocus style="width:100%">${opcoes}</select>`,
+      ok: { label: T("Janela.Mover"), callback: (ev, botao) => botao.form.elements.pasta.value }
+    }).catch(() => null);
+    if (destino == null || destino === atual) return;
+    return this._moverParaPasta(doc, destino || null);
   }
 
   async _renomear(doc) {
@@ -803,6 +882,20 @@ class JournalApp extends ApplicationV2 {
   /* ---------- ações comuns (this = janela) ---------- */
 
   static _abrir(ev, el) { this.abrirPagina(el.dataset.id, { pagina: el.dataset.pagina || null }); }
+
+  /** Janela estreita: abre e fecha a gaveta da lista de páginas (sem redesenhar a janela). */
+  static _alternarLista() {
+    this.listaAberta = !this.listaAberta;
+    this.element?.querySelector(".jm-raiz")?.classList.toggle("jm-lista-aberta", this.listaAberta);
+  }
+
+  /** Botão "⋮" de uma página ou pasta da lista: o mesmo menu do botão direito. */
+  static _menuItem(ev, el) {
+    const pasta = el.closest(".jm-pasta-linha");
+    if (pasta) return this._menuPasta(ev, pasta.dataset.id);
+    const item = el.closest(".jm-item");
+    if (item) this._menuEntrada(ev, item.dataset.id);
+  }
 
   static _fecharAba(ev, el) {
     ev.stopPropagation();
@@ -969,6 +1062,7 @@ class JournalApp extends ApplicationV2 {
     const id = el.dataset.id;
     if (!this.abas.includes(id)) this.abas.push(id);
     this.ativa = id;
+    this.listaAberta = false;
     this.editando = false;
     this.render();
   }
