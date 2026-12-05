@@ -1,5 +1,5 @@
 /* Journal — registro das páginas: um arquivo por tipo de página (TIPOS do núcleo) e os painéis especiais
- * (Linha do tempo, Nexus, Regras da Mesa). A janela (partes/janela.js) despacha por aqui:
+ * (Linha do tempo, Nexus, Regras da Mesa e, no menu em tela cheia, Mapas, Conquistas, Meu Diário e Diário de Grupo). A janela (partes/janela.js) despacha por aqui:
  *   PAGINAS[tipo].html(entry, app, ctx)   HTML do corpo da página (ctx vem de comum.contexto)
  *   PAGINAS[tipo].acoes                   { nomeDaAcao: (app, event, target) => … }  (data-action="nomeDaAcao")
  *   PAGINAS[tipo].ouvintes(app, root)     ouvintes específicos depois de cada render
@@ -25,6 +25,9 @@ import outro from "./outro.js";
 import linhaDoTempo from "./linha-do-tempo.js";
 import nexus from "./nexus.js";
 import regras from "./regras.js";
+import mapas from "./mapas.js";
+import conquistas from "./conquistas.js";
+import { diarioGrupo, meuDiario } from "./diarios.js";
 
 /** Tipo de página (chave de TIPOS no núcleo, ou id da aba especial) → módulo. */
 const PAGINAS = {
@@ -42,7 +45,11 @@ const PAGINAS = {
   outro,
   __linha: linhaDoTempo,
   __nexus: nexus,
-  __regras: regras
+  __regras: regras,
+  __mapas: mapas,
+  __conquistas: conquistas,
+  __meudiario: meuDiario,
+  __grupo: diarioGrupo
 };
 
 /** Módulos que têm ações/ouvintes/drops mas não são um tipo de página. */

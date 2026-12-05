@@ -1825,7 +1825,7 @@ li.jm-com-nota .entry-name::after { content: " \f249"; font-family: "Font Awesom
 }
 
 /* ===================== 6.1 — menu em tela cheia (atalho J) ===================== */
-/* A janela cobre a tela, sem moldura; as categorias ficam no alto, a lista e a página embaixo. */
+/* A janela cobre a tela, sem moldura; as sete seções ficam no alto, a lista e a página embaixo. */
 #journal-mesa.jm-codex { border: none; border-radius: 0; box-shadow: none; }
 #journal-mesa.jm-codex > .window-header,
 #journal-mesa.jm-codex > .window-resize-handle,
@@ -1870,9 +1870,9 @@ li.jm-com-nota .entry-name::after { content: " \f249"; font-family: "Font Awesom
 .jm-raiz .jm-codex-acoes button:hover { background: var(--jm-sup2); color: var(--jm-texto); }
 
 /* com pouco espaço, a contagem de cada categoria sai primeiro */
-@container jm (max-width: 1750px) { .jm-codex-cat small { display: none; } }
-/* notebook e tablet deitado: as categorias ficam só com o nome, para caberem numa linha */
-@container jm ((min-width: 761px) and (max-width: 1450px)) {
+@container jm (max-width: 1200px) { .jm-codex-cat small { display: none; } }
+/* notebook pequeno e tablet deitado: as seções ficam só com o nome, para caberem numa linha */
+@container jm ((min-width: 761px) and (max-width: 1100px)) {
   .jm-raiz .jm-codex-cat { padding-inline: 9px; }
   .jm-codex-cat > i { display: none; }
 }
@@ -1899,3 +1899,84 @@ li.jm-com-nota .entry-name::after { content: " \f249"; font-family: "Font Awesom
   #journal-mesa .jm-raiz.jm-codex-raiz.jm-lista-aberta:not(.jm-sem-pagina) .jm-lateral-fundo { top: var(--jm-codex-alt, 52px); }
   #journal-mesa .jm-raiz .jm-codex-cat { font-size: 14px; padding: 6px 10px 10px; }
 }
+
+/* ---------- 6.1 — painéis do menu: capa da seção, Mapas, Conquistas e diários ---------- */
+.jm-raiz .jm-acao-forte { background: var(--jm-destaque); color: var(--jm-destaque-txt); border-color: var(--jm-destaque); font-weight: 600; }
+.jm-raiz .jm-acao-forte:hover { filter: brightness(1.08); }
+.jm-painel-topo { align-items: flex-start; }
+.jm-painel-topo .jm-dica { margin: 4px 0 0; }
+
+/* capa de Missões e História (menu sem página aberta) */
+.jm-capa { max-width: 1100px; margin: 0 auto; padding: 18px 8px; }
+.jm-capa h2 { font-family: var(--jm-fonte-titulo); font-size: 28px; margin: 0 0 4px; border: none; display: flex; align-items: center; gap: 10px; }
+.jm-capa h2 i { color: var(--jm-destaque); }
+.jm-capa-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 16px; }
+.jm-raiz .jm-capa-cartao { display: flex; align-items: center; gap: 10px; padding: 10px; text-align: left; justify-content: flex-start; background: var(--jm-superficie); border: 1px solid var(--jm-borda); border-radius: 12px; min-width: 0; }
+.jm-capa-cartao > span { display: flex; flex-direction: column; min-width: 0; }
+.jm-capa-cartao b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--jm-texto); }
+.jm-capa-cartao small { color: var(--jm-suave); font-size: 12px; }
+
+/* Mapas */
+.jm-mapas-grupo { margin-top: 18px; }
+.jm-mapas-grupo h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--jm-suave); border: none; }
+.jm-mapas-grupo h4 small { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--jm-sup2); }
+.jm-mapas-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.jm-mapa { display: flex; flex-direction: column; border: 1px solid var(--jm-borda); border-radius: 12px; overflow: hidden; background: var(--jm-superficie); }
+.jm-mapa.ativa { border-color: var(--jm-destaque); box-shadow: 0 0 0 1px var(--jm-destaque); }
+.jm-raiz .jm-mapa-img { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; padding: 0; border: none; border-radius: 0; background: var(--jm-sup2); overflow: hidden; }
+.jm-mapa-img img { width: 100%; height: 100%; object-fit: cover; display: block; border: none; transition: transform 0.25s; }
+.jm-mapa-img:hover img { transform: scale(1.04); }
+.jm-mapa-img > i { font-size: 34px; color: var(--jm-suave); }
+.jm-mapa-selos { position: absolute; left: 8px; top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+.jm-mapa-selo { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.62); color: #fff; }
+.jm-mapa-selo.ativa { background: var(--jm-destaque); color: var(--jm-destaque-txt); }
+.jm-mapa-rodape { display: flex; align-items: center; gap: 6px; padding: 8px 10px; min-width: 0; }
+.jm-mapa-rodape b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jm-mapa-ctrl { display: flex; gap: 2px; }
+
+/* Conquistas */
+.jm-conq-progresso { display: flex; align-items: center; gap: 12px; margin: 14px 0; font-weight: 700; }
+.jm-conq-barra { flex: 1; height: 10px; border-radius: 999px; background: var(--jm-sup2); overflow: hidden; }
+.jm-conq-barra i { display: block; height: 100%; background: var(--jm-destaque); border-radius: inherit; }
+.jm-conq-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
+.jm-conq { position: relative; display: flex; gap: 12px; padding: 12px; border: 1px solid var(--jm-borda); border-radius: 12px; background: var(--jm-superficie); }
+.jm-conq.ganha { border-color: color-mix(in srgb, var(--jm-destaque) 55%, var(--jm-borda)); }
+.jm-conq.falta { opacity: 0.62; }
+.jm-conq.falta .jm-conq-img { filter: grayscale(1); }
+.jm-conq-img { flex: 0 0 56px; width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; background: var(--jm-sup2); color: var(--jm-destaque); font-size: 24px; overflow: hidden; }
+.jm-conq-img img { width: 100%; height: 100%; object-fit: cover; border: none; }
+.jm-conq-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.jm-conq-txt p { margin: 0; color: var(--jm-suave); font-size: 13px; }
+.jm-conq-txt small { font-size: 12px; color: var(--jm-suave); }
+.jm-conq-quando { color: var(--jm-destaque) !important; }
+.jm-conq-donos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.jm-raiz .jm-conq-dono { width: 30px; height: 30px; padding: 0; justify-content: center; border-radius: 50%; font-size: 11px; font-weight: 700; background: transparent; border: 2px dashed var(--jm-borda); color: var(--jm-suave); }
+.jm-raiz .jm-conq-dono.ativo { border-style: solid; border-color: var(--jm-cor-jogador); background: var(--jm-cor-jogador); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+.jm-raiz .jm-conq-todos { height: 30px; padding: 0 10px; font-size: 12px; }
+.jm-raiz .jm-conq-todos.ativo { color: var(--jm-destaque); border-color: var(--jm-destaque); }
+.jm-conq-ctrl { display: flex; flex-direction: column; gap: 2px; }
+.jm-chat-conquista { display: flex; align-items: center; gap: 10px; }
+.jm-chat-conquista img, .jm-chat-conquista > i { width: 40px; height: 40px; border: none; border-radius: 8px; display: grid; place-items: center; font-size: 22px; color: #c0702e; }
+.jm-chat-conquista div { display: flex; flex-direction: column; }
+.jm-chat-conquista small { text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; opacity: 0.75; }
+
+/* Meu Diário e Diário de Grupo */
+.jm-painel-diario { max-width: 980px; margin: 0 auto; }
+.jm-diario-vazio { text-align: center; padding: 40px 16px; color: var(--jm-suave); }
+.jm-diario-vazio > i { font-size: 44px; color: var(--jm-destaque); }
+.jm-diario-vazio p { max-width: 460px; margin: 12px auto 16px; }
+.jm-anotacao { margin-top: 14px; padding: 14px 18px; border: 1px solid var(--jm-borda); border-radius: 12px; background: var(--jm-superficie); }
+.jm-anotacao-topo { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.jm-anotacao-topo h3 { flex: 1; min-width: 0; margin: 0; border: none; font-family: var(--jm-fonte-titulo); font-size: 18px; }
+.jm-anotacao-autor { color: var(--jm-suave); font-size: 12px; }
+.jm-anotacao-ctrl { display: flex; gap: 2px; }
+.jm-diario-outros { margin-top: 16px; }
+.jm-diario-outros h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--jm-suave); border: none; }
+.jm-diario-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.jm-diario-chips small { margin-left: 4px; opacity: 0.7; }
+
+@container jm (max-width: 760px) {
+  .jm-mapas-grade, .jm-conq-lista, .jm-capa-grade { grid-template-columns: 1fr; }
+  .jm-painel-topo { flex-wrap: wrap; }
+}
+.jm-linha-campo { display: flex; gap: 6px; } .jm-linha-campo input { flex: 1; }

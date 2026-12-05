@@ -71,6 +71,7 @@ function cabecalho(ctx) {
     if (P.editavel !== false) botoes += `<button type="button" data-action="editar" class="${ed ? "ativo" : ""}" data-tooltip="${ed ? T("Janela.ConcluirEdicao") : T("Janela.Editar")}"><i class="fa-solid ${ed ? "fa-check" : "fa-pen"}"></i></button>`;
     if (P.fichaNativa) botoes += `<button type="button" data-action="fichaNativa" data-tooltip="${T("Janela.AbrirNaFichaPadraoDo")}"><i class="fa-solid fa-up-right-from-square"></i></button>`;
     botoes += `
+      <button type="button" data-action="moverPasta" data-tooltip="${T("Janela.MoverParaAPasta")}"><i class="fa-solid fa-folder-tree"></i></button>
       <button type="button" data-action="visivel" class="jm-vis ${visivel}" data-tooltip="${{ todos: T("Janela.TodosOsJogadoresVeem"), alguns: T("Janela.AlgunsJogadoresVeem"), ninguem: T("Janela.OcultoDosJogadores") }[visivel]} — ${T("Janela.CliqueParaEscolherQuemVe")}"><i class="fa-solid ${{ todos: "fa-eye", alguns: "fa-user-check", ninguem: "fa-eye-slash" }[visivel]}"></i></button>
       <button type="button" data-action="mostrar" data-tooltip="${T("Janela.AbrirNaTelaDosJogadores2")}"><i class="fa-solid fa-bullhorn"></i></button>
       ${calApi() && !calNota(entry) ? `<button type="button" data-action="calAdicionar" data-tooltip="${T("Janela.ColocarNoCalendario")}"><i class="fa-solid fa-calendar-plus"></i></button>` : ""}

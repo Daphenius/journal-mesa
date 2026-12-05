@@ -1318,6 +1318,7 @@ function motivoRecusa(acao, msg) {
   }
   if (["comprar", "vender"].includes(acao) && msg.quantidade != null && !(Number(msg.quantidade) >= 1 && Number(msg.quantidade) <= 10000)) return T("Nucleo.QuantidadeInvalida");
   if (acao === "regras" && typeof msg.op !== "string") return T("Nucleo.OperacaoInvalida");
+  if (acao === "diario" && !["meu", "grupo"].includes(msg.tipo)) return T("Nucleo.PedidoDesconhecido");
   return null;
 }
 
@@ -1575,8 +1576,13 @@ let FichaJournalClasse = null;
 /** A janela do Journal (cria na primeira vez). Quem está fora deste arquivo usa isto em vez de atribuir "janela". */
 function obterJanela() { janela ??= new JournalApp(); return janela; }
 
-/** Atalho do menu em tela cheia: abre; com o menu aberto, fecha; com a janela comum aberta, passa para o menu. */
+/** O mestre ligou o menu em tela cheia nas configurações do módulo? */
+function menuLigado() { try { return !!game.settings.get(MOD, "modoMenu"); } catch { return false; } }
+
+/** Atalho do menu em tela cheia: abre; com o menu aberto, fecha; com a janela comum aberta, passa para o menu.
+ *  Com o menu desligado nas configurações, só avisa (e devolve null). */
 function alternarMenuJournal() {
+  if (!menuLigado()) { ui.notifications.info(T("Nucleo.OMenuEmTelaCheia")); return null; }
   const j = obterJanela();
   if (j.rendered && j.modoMenu) j.close();
   else j.abrirMenu();
@@ -1601,11 +1607,18 @@ Hooks.once("init", () => {
     name: "JMESA.Nucleo.AbrirOMenuDoJournal",
     hint: "JMESA.Nucleo.AbreOJournalDaMesa",
     editable: [{ key: "KeyJ" }],
-    onDown: () => { alternarMenuJournal(); return true; },
+    onDown: () => { if (!menuLigado()) return false; alternarMenuJournal(); return true; },
     precedence: CONST.KEYBINDING_PRECEDENCE?.NORMAL ?? 1
   });
   Jornal.registrarConfiguracoes();
   registrarTabelasLojas();
+  /* menu em tela cheia (6.1): o mestre liga para o mundo todo; desligado, a tecla e o botão somem */
+  game.settings.register(MOD, "modoMenu", {
+    name: "JMESA.Janela.MenuEmTelaCheia", hint: "JMESA.Nucleo.MenuEmTelaCheiaDica",
+    scope: "world", config: true, type: Boolean, default: false,
+    onChange: (v) => { if (!v && janela?.modoMenu) janela.sairDoMenu(); else atualizarTudo(); }
+  });
+  game.settings.register(MOD, "conquistas", { scope: "world", config: false, type: Array, default: [], onChange: () => { if (janela?.ativa === "__conquistas") atualizarTudo(); } });
   game.settings.register(MOD, "tema", {
     name: "JMESA.Nucleo.TemaDoJournalDaMesa", hint: "JMESA.Nucleo.VisualDaJanelaEDo",
     scope: "client", config: true, type: String, choices: TEMAS, default: "claro", onChange: atualizarTudo
@@ -1816,4 +1829,4 @@ Hooks.once("i18nInit", () => {
   // completa ("JMESA.Nucleo...") em nome, dica e opções: o próprio Foundry traduz ao mostrar
 });
 
-export { alternarMenuJournal, ABAS_DEUS, CAMPOS_DEUS, CAMPOS_NPC, TEXTOS_NPC, DETALHES, Dialogo, FP, FichaJournalClasse, ICONES_PAGINA, CHAVE_DADOS, LIMITES_REGRAS, LV, MOD, Menu, NOMES_MEJ, NOVOS, OFERTAS, REGRAS_CATS, REGRAS_MODELOS, REGRAS_STATUS, SECOES_DEUS, SIMBOLOS_DEUS, STATUS, STATUS_DEUS, TE, TEMAS, TIPOS, TIPOS_SAQUE, abrirFichaPadrao, abrirImagem, abrirJournal, abrirPermissoes, alternarFixado, enquadre, estiloEnquadre, alternarPastaOculta, analisar, apagarChave, apagarEntrada, atorDoJogador, atualizarTudo, avatar, aviso, avisoUmaVez, baixarJson, bolinhasDono, caminhoDaPasta, camposMoedas, chat, chavesMoedas, comoLista, converterDadosDeEntrada, corDaPasta, criarBauDoCombate, criarTipo, dadosDeMonks, derrotadosDo, diaAtual, dicaNota, dup, editarNotaMestre, ehGM, entradaOculta, entradas, esc, escolherTipoECriar, estaVisivel, estadoSecao, executarCompra, executarNota, executarPegar, executarPegarRecompensa, executarRolagemDiaria, exportarPasta, fichasDe, fixados, formatarMoedas, formatarPreco, garantirObjeto, gravarJunto, idsGM, importarDoMonks, importarJson, infoCon, itemLimpo, itemParaLoja, janela, dadosGet, dadosPadrao, dadosSet, dadosUnset, migrarFormato, mostrarAosJogadores, mostrarImagem, mostrarMoedas, paginaPendenteDoMonks, naFila, nomeDoTipoDePagina, nomeTema, notaMestre, novoId, obterJanela, obterPasta, op, opcoes, ordemNova, pastaMarcadaOculta, pastaOculta, pedir, podeLer, podeVer, podeVerSecao, precoDoItem, precoEmPo, qtdDaFicha, qtdDoItem, arredondarPo, receber, regrasMesa, relatarErro, desfazerPassos, resultadoParaItem, revelarPara, rotuloEstadoSecao, substituirMapa, temModulo, textoParaHtml, historiaParaHtml, tiposDePagina, visibilidade };
+export { alternarMenuJournal, menuLigado, ABAS_DEUS, CAMPOS_DEUS, CAMPOS_NPC, TEXTOS_NPC, DETALHES, Dialogo, FP, FichaJournalClasse, ICONES_PAGINA, CHAVE_DADOS, LIMITES_REGRAS, LV, MOD, Menu, NOMES_MEJ, NOVOS, OFERTAS, REGRAS_CATS, REGRAS_MODELOS, REGRAS_STATUS, SECOES_DEUS, SIMBOLOS_DEUS, STATUS, STATUS_DEUS, TE, TEMAS, TIPOS, TIPOS_SAQUE, abrirFichaPadrao, abrirImagem, abrirJournal, abrirPermissoes, alternarFixado, enquadre, estiloEnquadre, alternarPastaOculta, analisar, apagarChave, apagarEntrada, atorDoJogador, atualizarTudo, avatar, aviso, avisoUmaVez, baixarJson, bolinhasDono, caminhoDaPasta, camposMoedas, chat, chavesMoedas, comoLista, converterDadosDeEntrada, corDaPasta, criarBauDoCombate, criarTipo, dadosDeMonks, derrotadosDo, diaAtual, dicaNota, dup, editarNotaMestre, ehGM, entradaOculta, entradas, esc, escolherTipoECriar, estaVisivel, estadoSecao, executarCompra, executarNota, executarPegar, executarPegarRecompensa, executarRolagemDiaria, exportarPasta, fichasDe, fixados, formatarMoedas, formatarPreco, garantirObjeto, gravarJunto, idsGM, importarDoMonks, importarJson, infoCon, itemLimpo, itemParaLoja, janela, dadosGet, dadosPadrao, dadosSet, dadosUnset, migrarFormato, mostrarAosJogadores, mostrarImagem, mostrarMoedas, paginaPendenteDoMonks, naFila, nomeDoTipoDePagina, nomeTema, notaMestre, novoId, obterJanela, obterPasta, op, opcoes, ordemNova, pastaMarcadaOculta, pastaOculta, pedir, podeLer, podeVer, podeVerSecao, precoDoItem, precoEmPo, qtdDaFicha, qtdDoItem, arredondarPo, receber, regrasMesa, relatarErro, desfazerPassos, resultadoParaItem, revelarPara, rotuloEstadoSecao, substituirMapa, temModulo, textoParaHtml, historiaParaHtml, tiposDePagina, visibilidade };

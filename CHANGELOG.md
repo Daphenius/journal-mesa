@@ -3,13 +3,19 @@
 ## 6.1.0
 
 ### Menu em tela cheia (tecla J)
-- **Atalho de teclado.** Aperte **J** para abrir o Journal da Mesa cobrindo a tela inteira, sem a moldura da janela. **J** de novo ou **Esc** fecha. Vale para o mestre e para os jogadores, e cada um continua vendo só o que pode ver.
-- **Categorias no alto.** Missões, NPCs, Locais, Organizações, Lojas, Divindades, Histórias, Baús, Anotações e Diários (só os que têm páginas, com a quantidade ao lado em telas grandes), mais Linha do tempo, Jornais e Notícias, Regras da Mesa e, se ligado, Nexus. Clicar numa categoria filtra a lista; a categoria escolhida fica marcada.
-- **Troque a tecla.** O atalho é nativo do Foundry: em *Configurar controles → Journal da Mesa* cada pessoa troca a tecla, junta Shift/Ctrl ou tira o atalho.
+- **O mestre liga.** Nova opção do mundo em *Configurar módulos → Journal da Mesa → Menu em tela cheia* (desligada por padrão). Desligada, a tecla fica livre e o botão some; desligar com alguém no menu devolve essa pessoa para a janela.
+- **Atalho de teclado.** Aperte **J** para abrir o Journal da Mesa cobrindo a tela inteira, sem a moldura da janela. **J** de novo ou **Esc** fecha. Vale para o mestre e para os jogadores, e cada um continua vendo só o que pode ver. O atalho é nativo do Foundry: em *Configurar controles → Journal da Mesa* cada pessoa troca a tecla, junta Shift/Ctrl ou tira o atalho.
+- **Menu superior com sete seções:** Missões, História, Linha do tempo, Mapas, Conquistas, Meu Diário e Diário de Grupo.
+  - **Missões** e **História** filtram a lista da esquerda (História é todo o resto: personagens, locais, organizações, bestiário…). Sem página aberta, o centro mostra a capa da seção com as páginas em cartões.
+  - **Mapas:** as cenas do mundo em cartões, agrupadas pela pasta. Clicar vê a cena (nativo); o mestre também ativa para todos, põe ou tira da navegação e abre a configuração. O jogador vê a cena ativa e as da navegação.
+  - **Conquistas:** o mestre cria (nome, descrição, imagem, secreta ou não) e entrega a cada jogador ou a todos; cada entrega sai no chat. O jogador vê o progresso, as que tem e as que faltam; secreta que falta aparece como "Conquista secreta".
+  - **Meu Diário:** um diário do Foundry só do jogador (o mestre também lê). **Diário de Grupo:** um diário em que todos os jogadores escrevem, com os diários de sessão logo acima. Cada anotação é uma página de texto nativa, com a data do mundo no título e quem escreveu. O jogador não cria diários por conta própria: o botão pede ao mestre (que precisa estar online) e o diário vai para a pasta Diários.
+- **Barra secundária:** as abas das páginas abertas continuam logo abaixo das seções.
+- **Ferramentas da página:** além de editar, quem vê, mostrar aos jogadores e apagar, o cabeçalho ganhou **Mover para a pasta…** (também fora do menu).
 - **Sem teclado.** O botão de expandir no fim da linha das abas abre o mesmo menu (útil no tablet). No menu, o botão de recolher volta para a janela no tamanho de antes.
-- **Em tela estreita** as categorias rolam de lado e a lista abre em gaveta logo abaixo delas.
+- **Em tela estreita** as seções rolam de lado e a lista abre em gaveta logo abaixo delas.
 - **API:** `game.modules.get("journal-mesa").api.menu()` abre e fecha o menu, para quem prefere uma macro.
-- Teste novo no `tests/janela.test.mjs` (atalho, abrir, alternar, voltar ao tamanho de antes e categorias).
+- Testes novos no `tests/janela.test.mjs` (opção do mestre, atalho, seções, Mapas, Conquistas e diários).
 
 ## 6.0.0
 

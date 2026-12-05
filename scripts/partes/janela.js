@@ -10,9 +10,10 @@ import { Nexus, Sessao } from "./sessao.js";
 import { AO_ESCOLHER_DATA, PAGINAS, SOLTAR, acoesDasPaginas, ouvintesDasPaginas } from "../paginas/index.js";
 import { cabecalho, contexto, descricao, montarEditor, notas, segredos, seloMonks } from "../paginas/comum.js";
 import { secaoCalendario } from "../paginas/calendario.js";
+import { ehDiarioDoMenu } from "../paginas/diarios.js";
 import { secaoConexoes } from "../paginas/conexoes.js";
 import { renovarEstoques } from "../paginas/loja.js";
-import { Dialogo, FP, LV, MOD, Menu, NOVOS, STATUS, TEMAS, TIPOS, abrirFichaPadrao, abrirImagem, abrirPermissoes, alternarFixado, alternarPastaOculta, enquadre, estiloEnquadre, analisar, apagarEntrada, avatar, chat, baixarJson, bolinhasDono, caminhoDaPasta, corDaPasta, criarBauDoCombate, criarTipo, diaAtual, dicaNota, editarNotaMestre, ehGM, entradaOculta, entradas, esc, estaVisivel, estadoSecao, exportarPasta, fixados, garantirObjeto, importarJson, importarDoMonks, dadosSet, mostrarAosJogadores, mostrarImagem, nomeDoTipoDePagina, nomeTema, notaMestre, pastaMarcadaOculta, pastaOculta, pedir, revelarPara, temModulo, tiposDePagina, visibilidade } from "../nucleo.js";
+import { Dialogo, FP, LV, MOD, Menu, NOVOS, STATUS, TEMAS, TIPOS, abrirFichaPadrao, abrirImagem, abrirPermissoes, alternarFixado, alternarPastaOculta, enquadre, estiloEnquadre, analisar, apagarEntrada, avatar, chat, baixarJson, bolinhasDono, caminhoDaPasta, corDaPasta, criarBauDoCombate, criarTipo, diaAtual, dicaNota, editarNotaMestre, ehGM, entradaOculta, entradas, esc, estaVisivel, estadoSecao, exportarPasta, fixados, garantirObjeto, importarJson, importarDoMonks, dadosSet, menuLigado, mostrarAosJogadores, mostrarImagem, nomeDoTipoDePagina, nomeTema, notaMestre, pastaMarcadaOculta, pastaOculta, pedir, revelarPara, temModulo, tiposDePagina, visibilidade } from "../nucleo.js";
 
 /* ---------------- janela principal ---------------- */
 
@@ -78,8 +79,19 @@ const telaPequena = () => Math.min(window.innerWidth || 1280, window.innerHeight
 const telaInteira = () => ({ left: 0, top: 0, width: window.innerWidth || 1280, height: window.innerHeight || 800 });
 const pick = (o, ks) => Object.fromEntries(ks.filter((k) => o?.[k] != null).map((k) => [k, o[k]]));
 
-/** Ordem das categorias no alto do menu em tela cheia (só aparecem as que têm páginas na lista). */
-const ORDEM_MENU = ["quest", "person", "place", "organization", "shop", "deus", "historia", "loot", "journalentry", "diario", "outro"];
+/** Seções do alto do menu em tela cheia. As duas primeiras filtram a lista da esquerda (Missões e História);
+ *  as outras abrem um painel no centro (aba especial). */
+const PAINEL_DA_SECAO = { linha: "__linha", mapas: "__mapas", conquistas: "__conquistas", meudiario: "__meudiario", grupo: "__grupo" };
+const SECAO_DO_PAINEL = Object.fromEntries(Object.entries(PAINEL_DA_SECAO).map(([s, p]) => [p, s]));
+/** Abas especiais que podem ficar abertas (o Nexus depende da configuração e é conferido à parte). */
+const ESPECIAIS_FIXOS = new Set(["__linha", "__regras", "__jornais", "__mapas", "__conquistas", "__meudiario", "__grupo"]);
+
+/** Seção do menu de uma página: missões, diários (fora da História) ou História (todo o resto). */
+function secaoDe(j) {
+  if (!j) return null;
+  if (ehDiarioDoMenu(j)) return "diarios";
+  return analisar(j).tipo === "quest" ? "missoes" : "historia";
+}
 
 /** Tecla do atalho do menu, como o jogador configurou (ex.: "J" ou "Shift+J"); vazio sem atalho. */
 function teclaDoMenu() {
@@ -143,6 +155,8 @@ class JournalApp extends ApplicationV2 {
   listaAberta = false;
   /** Menu em tela cheia (6.1): a janela cobre a tela, sem moldura, com as categorias no alto. Abre pelo atalho. */
   modoMenu = false;
+  /** seção da lista no menu em tela cheia: "missoes" ou "historia" */
+  secao = "historia";
   /** Posição da janela antes do menu em tela cheia, para voltar a ela. */
   _posAntes = null;
 
@@ -167,7 +181,8 @@ class JournalApp extends ApplicationV2 {
       abrir: JournalApp._abrir,
       alternarLista: JournalApp._alternarLista,
       modoMenu: JournalApp._modoMenu,
-      menuGrupo: JournalApp._menuGrupo,
+      menuSecao: JournalApp._menuSecao,
+      moverPasta: JournalApp._moverPasta,
       fecharJanela: JournalApp._fecharJanela,
       menuItem: JournalApp._menuItem,
       fecharAba: JournalApp._fecharAba,
@@ -238,7 +253,7 @@ class JournalApp extends ApplicationV2 {
 
   /* ---------- lateral: árvore de pastas ---------- */
 
-  _arvore(visiveis, ocultas = false) {
+  _arvore(visiveis, ocultas = false, comAlgo = null) {
     const gm = ehGM();
     const abertas = this.abertas;
     const pastas = game.folders.filter((f) => f.type === "JournalEntry");
@@ -274,7 +289,7 @@ class JournalApp extends ApplicationV2 {
         ? pastas.filter((f) => pastaMarcadaOculta(f) && !pastaOculta(f.folder))
         : (porPai.get(pid) ?? []).filter((f) => ocultas || !pastaMarcadaOculta(f));
       for (const f of ordenar([...pastasDoNivel], modo)) {
-        if (!gm && conta(f.id) === 0) continue;
+        if ((!gm || comAlgo?.has(f.id)) && conta(f.id) === 0) continue;
         const aberta = abertas.has(f.id);
         const cor = corDaPasta(f);
         const estilo = cor ? `style="--jm-pasta-fundo:${cor.fundo};--jm-pasta-texto:${cor.texto}"` : "";
@@ -324,7 +339,7 @@ class JournalApp extends ApplicationV2 {
     const nota = notaMestre(j);
     return `<div class="jm-item ${j.id === this.ativa ? "ativo" : ""} ${nota ? "tem-nota" : ""}" data-action="abrir" data-id="${j.id}" draggable="true"
       ${nota ? `data-tooltip="<b>${esc(j.name)}</b><br>${dicaNota(nota)}" data-tooltip-direction="RIGHT"` : ""}
-      data-uuid="${j.uuid}" data-tipo="${a.tipo}" data-busca="${esc((j.name + " " + sub).toLowerCase())}"
+      data-uuid="${j.uuid}" data-tipo="${a.tipo}" data-secao="${secaoDe(j)}" data-busca="${esc((j.name + " " + sub).toLowerCase())}"
       data-drop="pasta" data-pasta="${j.folder?.id ?? ""}">
       ${avatar(img, a.tipo, "mini", enquadre(j))}
       <div class="jm-item-txt"><b>${esc(j.name)}${nota ? ` <i class="fa-solid fa-note-sticky jm-nota-ico"></i>` : ""}</b><small>${esc(sub)}</small></div>${oculto}<a class="jm-mais" data-action="menuItem" aria-label="${T("Janela.MaisOpcoes")}"><i class="fa-solid fa-ellipsis-vertical"></i></a></div>`;
@@ -335,18 +350,27 @@ class JournalApp extends ApplicationV2 {
   async _renderHTML() {
     const visiveis = entradas();
     const ids = new Set(visiveis.map((j) => j.id));
-    this.abas = this.abas.filter((id) => ids.has(id) || (id === "__linha") || (id === "__regras") || (id === "__jornais") || (id === "__nexus" && Nexus.ligado() && (ehGM() || Nexus.jogadoresVeem())));
+    this.abas = this.abas.filter((id) => ids.has(id) || ESPECIAIS_FIXOS.has(id) || (id === "__nexus" && Nexus.ligado() && (ehGM() || Nexus.jogadoresVeem())));
     // páginas fixadas: sempre abertas, nas primeiras abas
     const fix = [...fixados()].filter((id) => ids.has(id));
     this.abas = [...fix, ...this.abas.filter((id) => !fix.includes(id))];
-    if (!this.abas.includes(this.ativa)) this.ativa = this.abas.at(-1) ?? null;
+    /* no menu, uma seção sem página aberta mostra a capa dela (ativa = null mesmo com abas abertas) */
+    if (this.ativa !== null || !this.modoMenu) { if (!this.abas.includes(this.ativa)) this.ativa = this.abas.at(-1) ?? null; }
     if (!ehGM() && this.subLoja === "config") this.subLoja = "semanal";
     if (this.pastaAlvo && !game.folders.get(this.pastaAlvo)) this.pastaAlvo = null;
     const gm = ehGM();
 
     const pastasOcultas = game.folders.filter((f) => f.type === "JournalEntry" && pastaMarcadaOculta(f));
     if (!pastasOcultas.length || !gm) this.verOcultas = false;
-    const naLista = visiveis.filter((j) => entradaOculta(j) === !!this.verOcultas);
+    const todasNaLista = visiveis.filter((j) => entradaOculta(j) === !!this.verOcultas);
+    /* menu em tela cheia: a lista mostra só a seção escolhida (Missões ou História); pastas que só têm
+     * páginas de outras seções somem, pastas vazias de verdade continuam (o mestre arrasta para elas) */
+    const naLista = this.modoMenu && !this.verOcultas ? todasNaLista.filter((j) => secaoDe(j) === this.secao) : todasNaLista;
+    let comAlgo = null;
+    if (this.modoMenu && !this.verOcultas) {
+      comAlgo = new Set();
+      for (const j of todasNaLista) for (let f = j.folder; f; f = f.folder) comAlgo.add(f.id);
+    }
 
     const contagem = {};
     for (const j of naLista) { const t = analisar(j).tipo; contagem[t] = (contagem[t] ?? 0) + 1; }
@@ -397,7 +421,9 @@ class JournalApp extends ApplicationV2 {
       <button type="button" data-action="tema" data-tooltip="${esc(Jornal.t("Tema.Trocar", { tema: nomeTema(game.settings.get(MOD, "tema")) }))}"><i class="fa-solid fa-palette"></i></button>
     </div>`;
 
-    const ESPECIAIS = { __linha: [T("Janela.LinhaDoTempo"), "fa-solid fa-timeline"], __jornais: [esc(Jornal.t("Jornal.Titulo")), "fa-solid fa-newspaper"], __nexus: [T("Comum.Nexus"), "fa-solid fa-gauge-high"], __regras: [T("Comum.RegrasDaMesa"), "fa-solid fa-handshake"] };
+    const ESPECIAIS = { __linha: [T("Janela.LinhaDoTempo"), "fa-solid fa-timeline"], __jornais: [esc(Jornal.t("Jornal.Titulo")), "fa-solid fa-newspaper"], __nexus: [T("Comum.Nexus"), "fa-solid fa-gauge-high"], __regras: [T("Comum.RegrasDaMesa"), "fa-solid fa-handshake"],
+      __mapas: [T("Comum.Mapas"), "fa-solid fa-map-location-dot"], __conquistas: [T("Comum.Conquistas"), "fa-solid fa-trophy"],
+      __meudiario: [T("Comum.MeuDiario"), "fa-solid fa-feather-pointed"], __grupo: [T("Comum.DiarioDeGrupo"), "fa-solid fa-book-journal-whills"] };
     const abas = this.abas.map((id) => {
       if (ESPECIAIS[id]) return `<div class="jm-aba especial ${id === this.ativa ? "ativa" : ""}" data-action="abrirEspecial" data-id="${id}">
         <i class="${ESPECIAIS[id][1]}"></i><span>${ESPECIAIS[id][0]}</span>
@@ -413,24 +439,33 @@ class JournalApp extends ApplicationV2 {
     const dicaMenu = tecla ? `${T("Janela.MenuEmTelaCheia")} (${tecla})` : T("Janela.MenuEmTelaCheia");
     let topoMenu = "";
     if (this.modoMenu) {
-      const especialAtivo = this.ativa?.startsWith("__");
-      const cat = (attrs, ativo, icone, rotulo, n) => `<button type="button" class="jm-codex-cat ${ativo ? "ativo" : ""}" ${attrs}><i class="${icone}"></i><span>${rotulo}</span>${n != null ? `<small>${n}</small>` : ""}</button>`;
-      const tiposMenu = ORDEM_MENU.filter((k) => contagem[k]).map((k) => cat(`data-action="menuGrupo" data-grupo="${k}"`, this.grupo === k && !especialAtivo, TIPOS[k].icone, esc(TIPOS[k].plural), contagem[k]));
-      const paineis = [["__linha", true], ["__jornais", true], ["__regras", true], ["__nexus", Nexus.ligado() && (gm || Nexus.jogadoresVeem())]]
-        .filter(([, ok]) => ok).map(([id]) => cat(`data-action="abrirEspecial" data-id="${id}"`, this.ativa === id, ESPECIAIS[id][1], ESPECIAIS[id][0]));
+      const ativaJ = this.ativa && !this.ativa.startsWith("__") ? game.journal.get(this.ativa) : null;
+      const secaoAtiva = this.ativa?.startsWith("__") ? (SECAO_DO_PAINEL[this.ativa] ?? null)
+        : ativaJ ? (secaoDe(ativaJ) === "diarios" ? (ativaJ.flags?.[MOD]?.diarioGrupo ? "grupo" : "meudiario") : secaoDe(ativaJ))
+        : this.secao;
+      const nSecao = (sec) => todasNaLista.filter((j) => secaoDe(j) === sec).length;
+      const secoes = [
+        ["missoes", T("Comum.Missoes"), TIPOS.quest.icone, nSecao("missoes")],
+        ["historia", T("Comum.Historia"), "fa-solid fa-book-open", nSecao("historia")],
+        ["linha", T("Janela.LinhaDoTempo"), "fa-solid fa-timeline"],
+        ["mapas", T("Comum.Mapas"), "fa-solid fa-map-location-dot"],
+        ["conquistas", T("Comum.Conquistas"), "fa-solid fa-trophy"],
+        ["meudiario", T("Comum.MeuDiario"), "fa-solid fa-feather-pointed"],
+        ["grupo", T("Comum.DiarioDeGrupo"), "fa-solid fa-book-journal-whills"]
+      ];
+      const cat = ([id, rotulo, icone, n]) => {
+        const attrs = PAINEL_DA_SECAO[id] ? `data-action="abrirEspecial" data-id="${PAINEL_DA_SECAO[id]}"` : `data-action="menuSecao" data-secao="${id}"`;
+        return `<button type="button" class="jm-codex-cat ${secaoAtiva === id ? "ativo" : ""}" ${attrs}><i class="${icone}"></i><span>${rotulo}</span>${n != null ? `<small>${n}</small>` : ""}</button>`;
+      };
       topoMenu = `<header class="jm-codex-topo">
-        <nav class="jm-codex-nav">
-          ${cat(`data-action="menuGrupo" data-grupo="todos"`, this.grupo === "todos" && !especialAtivo, "fa-solid fa-layer-group", T("Janela.Tudo"), naLista.length)}
-          ${tiposMenu.join("")}
-          ${paineis.length ? `<span class="jm-codex-sep"></span>${paineis.join("")}` : ""}
-        </nav>
+        <nav class="jm-codex-nav">${secoes.map(cat).join("")}</nav>
         <div class="jm-codex-acoes">
           <button type="button" data-action="modoMenu" data-tooltip="${T("Janela.VoltarParaAJanela")}" aria-label="${T("Janela.VoltarParaAJanela")}"><i class="fa-solid fa-compress"></i></button>
           <button type="button" data-action="fecharJanela" data-tooltip="${T("Nucleo.Fechar")}${tecla ? ` (${tecla} / Esc)` : " (Esc)"}" aria-label="${T("Nucleo.Fechar")}"><i class="fa-solid fa-xmark"></i></button>
         </div>
       </header>`;
     }
-    const botaoMenu = this.modoMenu ? "" : `<button type="button" class="jm-codex-btn" data-action="modoMenu" data-tooltip="${dicaMenu}" aria-label="${T("Janela.MenuEmTelaCheia")}"><i class="fa-solid fa-expand"></i></button>`;
+    const botaoMenu = this.modoMenu || !menuLigado() ? "" : `<button type="button" class="jm-codex-btn" data-action="modoMenu" data-tooltip="${dicaMenu}" aria-label="${T("Janela.MenuEmTelaCheia")}"><i class="fa-solid fa-expand"></i></button>`;
 
     const fecharTodas = this.abas.length - fix.length > 1
       ? `<a class="jm-fechar-todas" data-action="fecharTodas" data-tooltip="${T("Janela.FechaAsAbasNaoApaga")}"><i class="fa-solid fa-xmark"></i> ${T("Janela.FecharTodas")}</a>` : "";
@@ -439,7 +474,7 @@ class JournalApp extends ApplicationV2 {
     const especial = this.ativa?.startsWith("__") ? PAGINAS[this.ativa] : null;
     const corpo = this.ativa === "__jornais" ? await Jornal.painelJornais(this)
       : especial ? await especial.html(null, this, { visiveis })
-      : this.ativa ? await this._pagina(this._entry(), visiveis) : this._boasVindas();
+      : this.ativa ? await this._pagina(this._entry(), visiveis) : this.modoMenu ? this._capaDaSecao(naLista) : this._boasVindas();
 
     return `<div class="jm-raiz ${this.listaAberta ? "jm-lista-aberta" : ""} ${this.ativa ? "" : "jm-sem-pagina"} ${this.modoMenu ? "jm-codex-raiz" : ""}" style="--jm-lateral:${larguraLateral()}px">
       ${topoMenu}
@@ -448,7 +483,7 @@ class JournalApp extends ApplicationV2 {
         <div class="jm-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="${T("Janela.Buscar")}" value="${esc(this.filtro)}">${filtroBtn}</div>
         ${this.verOcultas ? `<div class="jm-ocultos-titulo"><i class="fa-solid fa-eye-slash"></i> ${T("Janela.PastasOcultas")} <small>${T("Janela.NaoAparecemNoJournalDa")}</small></div>` : ""}
         ${!this.verOcultas && fix.length ? `<div class="jm-fixados"><div class="jm-fixados-titulo"><i class="fa-solid fa-thumbtack"></i> ${T("Janela.Fixados")}</div>${fix.map((id) => this._itemLista(game.journal.get(id))).join("")}</div>` : ""}
-        <div class="jm-lista ${this.verOcultas ? "ocultas" : ""}" data-drop="pasta" data-pasta="">${this._arvore(naLista, !!this.verOcultas) || `<p class="jm-vazio">${T("Janela.NadaPorAquiAinda")}</p>`}</div>
+        <div class="jm-lista ${this.verOcultas ? "ocultas" : ""}" data-drop="pasta" data-pasta="">${this._arvore(naLista, !!this.verOcultas, comAlgo) || `<p class="jm-vazio">${T("Janela.NadaPorAquiAinda")}</p>`}</div>
         ${criar}
         ${rodape}
       </aside>
@@ -461,6 +496,22 @@ class JournalApp extends ApplicationV2 {
           ${gm ? `<a data-action="voltarDia" data-tooltip="${T("Janela.VoltarUmDia")}"><i class="fa-solid fa-backward"></i></a><a data-action="novoDia" data-tooltip="${T("Janela.AvancarODia")}"><i class="fa-solid fa-forward"></i></a>` : ""}
         </div>
       </section>
+    </div>`;
+  }
+
+  /** Centro do menu sem página aberta: a capa da seção (Missões ou História) com as páginas dela em cartões. */
+  _capaDaSecao(lista) {
+    const missoes = this.secao === "missoes";
+    const cartoes = lista.slice().sort((a, b) => compararNomes(a.name, b.name)).slice(0, 60).map((j) => {
+      const a = analisar(j); const P = PAGINAS[a.tipo];
+      const img = P.imagemCabecalho ? P.imagemCabecalho({ entry: j, a }) : a.page?.src ?? null;
+      const sub = missoes ? (STATUS[a.m.status]?.rotulo ?? TIPOS.quest.rotulo) : TIPOS[a.tipo].rotulo;
+      return `<button type="button" class="jm-capa-cartao" data-action="abrir" data-id="${j.id}">${avatar(img, a.tipo, "mini", enquadre(j))}<span><b>${esc(j.name)}</b><small>${esc(sub)}</small></span></button>`;
+    }).join("");
+    return `<div class="jm-capa">
+      <h2><i class="${missoes ? TIPOS.quest.icone : "fa-solid fa-book-open"}"></i> ${missoes ? T("Comum.Missoes") : T("Comum.Historia")}</h2>
+      <p class="jm-dica">${missoes ? T("Janela.AsMissoesDoGrupoEscolha") : T("Janela.PersonagensLocaisOrganizacoesBestiarioE")}</p>
+      ${cartoes ? `<div class="jm-capa-grade">${cartoes}</div>` : `<p class="jm-vazio">${T("Janela.NadaPorAquiAinda")}</p>`}
     </div>`;
   }
 
@@ -543,7 +594,12 @@ class JournalApp extends ApplicationV2 {
     this.element.dataset.tema = game.settings.get(MOD, "tema");
     this.element.classList.toggle("jm-codex", this.modoMenu);
     const topoMenu = content.querySelector(".jm-codex-topo");
-    if (topoMenu) content.querySelector(".jm-raiz")?.style.setProperty("--jm-codex-alt", `${topoMenu.offsetHeight || 52}px`);
+    if (topoMenu) {
+      content.querySelector(".jm-raiz")?.style.setProperty("--jm-codex-alt", `${topoMenu.offsetHeight || 52}px`);
+      /* tela estreita: a seção marcada fica à vista na barra que rola de lado */
+      const nav = topoMenu.querySelector(".jm-codex-nav"), marcada = nav?.querySelector(".jm-codex-cat.ativo");
+      if (nav && marcada && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = marcada.offsetLeft - (nav.clientWidth - marcada.offsetWidth) / 2;
+    }
     const c = content.querySelector(".jm-conteudo");
     if (c && mesma) c.scrollTop = rolagem;
     const l = content.querySelector(".jm-lista");
@@ -949,18 +1005,29 @@ class JournalApp extends ApplicationV2 {
   /** Abre o menu em tela cheia; com ele aberto, volta para a janela. */
   static _modoMenu() { return this.modoMenu ? this.sairDoMenu() : this.abrirMenu(); }
 
-  /** Categoria do menu em tela cheia: filtra a lista por tipo. Na janela estreita, abre a gaveta com a lista já filtrada. */
-  static _menuGrupo(ev, el) {
-    this.grupo = el.dataset.grupo;
-    if (this.ativa?.startsWith("__")) this.ativa = this.abas.filter((id) => !id.startsWith("__")).at(-1) ?? null;
+  /** Seção do menu (Missões ou História): a lista da esquerda passa a mostrar só ela. Se a página aberta é de
+   *  outra seção, abre a última aba dessa seção, ou a capa dela. Na janela estreita, abre a gaveta com a lista. */
+  static _menuSecao(ev, el) {
+    const sec = el.dataset.secao === "missoes" ? "missoes" : "historia";
+    this.secao = sec;
+    this.grupo = "todos";
+    const daSecao = (id) => !id.startsWith("__") && secaoDe(game.journal.get(id)) === sec;
+    if (!this.ativa || !daSecao(this.ativa)) this.ativa = this.abas.filter(daSecao).at(-1) ?? null;
+    this.editando = false;
     this.listaAberta = true;
     this.render();
   }
+
+  /** Cabeçalho da página: "Mover para…" (escolher a pasta sem arrastar). */
+  static _moverPasta() { const e = this._entry(); if (e && ehGM()) this._escolherPasta(e); }
 
   static _fecharJanela() { this.close(); }
 
   /** Menu em tela cheia: guarda a posição de janela, cobre a tela e mostra as categorias no alto. */
   async abrirMenu() {
+    if (!menuLigado()) return this;
+    const sec = this.ativa && !this.ativa.startsWith("__") ? secaoDe(game.journal.get(this.ativa)) : null;
+    if (sec === "missoes" || sec === "historia") this.secao = sec;
     if (!this.modoMenu) this._posAntes = { ...pick(this.position, ["left", "top", "width", "height"]) };
     this.modoMenu = true;
     if (!this.rendered) Object.assign(this.position, telaInteira());
