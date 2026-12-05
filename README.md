@@ -10,7 +10,7 @@ Se encontrar bugs ou tiver sugestões, abra uma [issue](https://github.com/Daphe
 
 ---
 
-**Versão 6.0.0** · Foundry VTT 14 (mínimo; verificado no 14.370) · D&D 5e 5.0 a 6.1.0 · Português e English · Licença MIT · ✅ Testado no Foundry VTT e D&D 5e
+**Versão 6.1.0** · Foundry VTT 14 (mínimo; verificado no 14.370) · D&D 5e 5.0 a 6.1.0 · Português e English · Licença MIT · ✅ Testado no Foundry VTT e D&D 5e
 
 Toda versão é testada pelo autor dentro do Foundry VTT, com o D&D 5e, antes de ser publicada. Mesmo assim, faça backup do mundo antes de atualizar.
 
@@ -37,6 +37,8 @@ Uma **janela única com abas** para tudo o que o mestre anota sobre o mundo: NPC
 **Quem vê.** O olho abre a janela *Quem vê* (nível para todos e por jogador). **Limitado** mostra a página sem as caixas de texto, e cada caixa tem o próprio olho para **revelar por partes**. **Bolinhas** com a inicial de quem tem acesso aparecem no Journal e na barra lateral. O **megafone** abre a página na tela dos jogadores que podem vê-la; o botão direito numa imagem mostra só a imagem.
 
 **Enquadramento.** No modo de edição, o botão no canto do retrato abre *Ajustar enquadramento*: arraste a imagem para escolher o foco (o rosto, por exemplo) e aproxime com a rolagem do mouse. Vale para o retrato, a miniatura da lista e os links das Conexões; o arquivo da imagem não muda.
+
+**Menu em tela cheia (tecla J).** Aperte **J** em qualquer lugar do Foundry para abrir o Journal cobrindo a tela, com as categorias no alto: Missões, NPCs, Locais, Organizações, Lojas, Divindades e as outras que tiverem páginas, mais Linha do tempo, Jornais e Notícias e Regras da Mesa. Clicar numa categoria filtra a lista ao lado. **J** de novo ou **Esc** fecha; o botão de recolher volta para a janela comum. Funciona para o mestre e para os jogadores, cada um vendo só o que pode ver. A tecla é um atalho nativo do Foundry: cada pessoa troca ou tira em *Configurar controles*. Sem teclado, o botão de expandir no fim da linha das abas abre o mesmo menu. Por macro: `game.modules.get("journal-mesa").api.menu()`.
 
 **Tablets e celulares.** A janela se ajusta à largura que tem. Estreita (celular, tablet em pé ou a janela encolhida no computador), a lista de páginas vira uma gaveta, aberta pelo botão ☰ ao lado das abas, e a página ocupa a largura toda; lojas, missões e formulários se reorganizam para caber. No celular o Journal abre em tela cheia e acompanha o aparelho quando ele gira. No toque, cada página e pasta da lista tem um botão **⋮** com o mesmo menu do botão direito, e segurar o dedo (toque longo) abre esse menu também nas abas e nas imagens. *Mover para a pasta…*, no menu, faz o que o arrastar faz no computador. Ainda pedem mouse: ordenar páginas e pastas à mão e arrastar itens, atores e magias da barra lateral do Foundry para lojas, missões, baús e divindades. O Foundry em si não foi feito para telas de celular; o Journal cuida da própria janela.
 
@@ -90,6 +92,7 @@ Tudo fica em `game.modules.get("journal-mesa").api` (depois do `ready`). Leitura
 | Chamada | Parâmetros | Devolve |
 |---|---|---|
 | `api.abrir(id?)` | `id`: ID do diário (opcional) | A janela, no diário se ele existir. |
+| `api.menu()` | — | Abre o menu em tela cheia; com ele aberto, fecha. Devolve a janela. |
 | `api.criarPagina(tipo, pastaId?)` | `tipo`: `person`, `place`, `organization`, `shop`, `quest`, `deus`, `loot`, `journalentry`, `historia`, `jornal`, `diario`, `evento`, `regra`, `imagem`, `pdf`; `pastaId`: ID da pasta | `Promise<{ entry, editar }>` ou `null` se cancelado. |
 | `api.bauDoCombate(combat)` | `combat`: ex. `game.combat` (mestre) | `Promise` do Baú criado. |
 | `api.importarJson(pastaId?)` | pasta de destino | `Promise<void>`; abre o seletor de arquivo. |

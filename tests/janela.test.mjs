@@ -10,6 +10,7 @@ const { JournalApp } = await import("../scripts/partes/janela.js");
 
 let passou = 0, falhou = 0;
 function ok(cond, msg) { if (cond) passou++; else { falhou++; console.log("FALHOU:", msg); } }
+const igual = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg} — esperado ${JSON.stringify(b)}, veio ${JSON.stringify(a)}`);
 async function teste(nome, fn) {
   const antes = falhou;
   try { await fn(); } catch (err) { falhou++; console.log("ERRO em", nome, err.stack?.split("\n").slice(0, 4).join("\n")); }
@@ -95,6 +96,54 @@ await teste("Mover para a pasta…: lista de destinos e mudança de pasta", asyn
   const lista = F.dialogos.registro.at(-1).cfg.content;
   ok(!lista.includes(`value="${cidade.id}"`) && !lista.includes(`value="${taverna.id}"`), "uma pasta não pode ir para dentro dela mesma nem de uma subpasta sua");
   ok(cidade.folder?.id === missoes.id, "a pasta foi para dentro de Missões");
+});
+
+await teste("menu em tela cheia: atalho J registrado, abre, alterna e volta ao tamanho de antes", async () => {
+  await iniciar();
+  const atalho = game.keybindings._reg.get(`${N.MOD}.menuTelaCheia`);
+  ok(atalho && atalho.editable?.[0]?.key === "KeyJ", "atalho registrado com J como padrão (o jogador troca em Configurar controles)");
+  ok(atalho?.name?.startsWith("JMESA.") && atalho?.hint?.startsWith("JMESA."), "nome e dica do atalho são chaves de idioma");
+
+  const app = N.obterJanela();
+  app.rendered = false; app.modoMenu = false;
+  app.position = { left: 100, top: 50, width: 1060, height: 760 };
+  N.alternarMenuJournal();
+  await new Promise((r) => setTimeout(r, 0));
+  ok(app.modoMenu === true, "o atalho com a janela fechada abre o menu");
+  igual(app.position, { left: 0, top: 0, width: window.innerWidth || 1280, height: window.innerHeight || 800 }, "o menu cobre a tela");
+  igual(app._posAntes, { left: 100, top: 50, width: 1060, height: 760 }, "a posição de janela fica guardada");
+
+  await app.sairDoMenu();
+  ok(app.modoMenu === false, "o botão de voltar sai do menu");
+  igual(app.position, { left: 100, top: 50, width: 1060, height: 760 }, "e a janela volta ao tamanho de antes");
+
+  await app.abrirMenu();
+  app.rendered = true;
+  N.alternarMenuJournal();   // com o menu aberto, o atalho fecha
+  await new Promise((r) => setTimeout(r, 0));
+  ok(app.rendered === false && app.modoMenu === false, "o atalho com o menu aberto fecha");
+  igual(app.position, { left: 100, top: 50, width: 1060, height: 760 }, "fechar pelo menu deixa a próxima abertura com o tamanho de janela");
+});
+
+await teste("menu em tela cheia: categorias no alto só com os tipos que têm páginas, e filtro pela categoria", async () => {
+  await iniciar();
+  for (const t of ["quest", "quest", "person", "shop"]) await N.criarTipo(t);
+  const app = new JournalApp();
+  let html = await app._renderHTML();
+  ok(!html.includes("jm-codex-topo") && html.includes('class="jm-codex-btn"'), "janela comum: sem o topo, com o botão que abre o menu");
+  app.modoMenu = true;
+  html = await app._renderHTML();
+  ok(html.includes("jm-codex-topo") && html.includes("jm-codex-raiz") && !html.includes('class="jm-codex-btn"'), "menu: com o topo, sem o botão de abrir");
+  const cats = [...html.matchAll(/data-action="menuGrupo" data-grupo="(\w+)"/g)].map((m) => m[1]);
+  igual(cats, ["todos", "quest", "person", "shop"], "categorias na ordem do menu, só as que têm páginas");
+  ok(/data-grupo="quest"><i[^>]*><\/i><span>Missões<\/span><small>2<\/small>/.test(html), "a categoria mostra quantas páginas tem");
+  for (const id of ["__linha", "__jornais", "__regras"]) ok(html.includes(`class="jm-codex-cat " data-action="abrirEspecial" data-id="${id}"`), `painel ${id} no alto`);
+  ok(!html.includes('data-id="__nexus"'), "Nexus desligado não aparece");
+
+  JournalApp._menuGrupo.call(app, null, { dataset: { grupo: "quest" } });
+  ok(app.grupo === "quest" && app.listaAberta === true, "a categoria filtra a lista e abre a gaveta (na janela estreita)");
+  html = await app._renderHTML();
+  ok(/jm-codex-cat ativo" data-action="menuGrupo" data-grupo="quest"/.test(html), "a categoria escolhida fica marcada");
 });
 
 console.log(`\n${passou} passaram, ${falhou} falharam`);

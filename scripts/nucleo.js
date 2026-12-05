@@ -1575,6 +1575,14 @@ let FichaJournalClasse = null;
 /** A janela do Journal (cria na primeira vez). Quem está fora deste arquivo usa isto em vez de atribuir "janela". */
 function obterJanela() { janela ??= new JournalApp(); return janela; }
 
+/** Atalho do menu em tela cheia: abre; com o menu aberto, fecha; com a janela comum aberta, passa para o menu. */
+function alternarMenuJournal() {
+  const j = obterJanela();
+  if (j.rendered && j.modoMenu) j.close();
+  else j.abrirMenu();
+  return j;
+}
+
 function abrirJournal(id) {
   const j = obterJanela();
   if (id && game.journal.get(id)) j.abrirPagina(id);
@@ -1588,6 +1596,14 @@ const atualizarTudo = foundry.utils.debounce(() => {
 }, 80);
 
 Hooks.once("init", () => {
+  /* atalho nativo (Configurar controles): cada jogador pode trocar a tecla ou tirar */
+  game.keybindings?.register(MOD, "menuTelaCheia", {
+    name: "JMESA.Nucleo.AbrirOMenuDoJournal",
+    hint: "JMESA.Nucleo.AbreOJournalDaMesa",
+    editable: [{ key: "KeyJ" }],
+    onDown: () => { alternarMenuJournal(); return true; },
+    precedence: CONST.KEYBINDING_PRECEDENCE?.NORMAL ?? 1
+  });
   Jornal.registrarConfiguracoes();
   registrarTabelasLojas();
   game.settings.register(MOD, "tema", {
@@ -1718,7 +1734,7 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", () => {
   /* API pública (macros, Calendário da Mesa): organizada e documentada em scripts/api.js */
-  game.modules.get(MOD).api = montarApi({
+  game.modules.get(MOD).api = montarApi({ alternarMenuJournal,
     MOD, ehGM, diaAtual, abrirJournal, criarBauDoCombate, importarJson, importarDoMonks, criarTipo,
     renovarEstoques, fixados, obterJanela, Nexus, apiJornais: Jornal.apiJornais
   });
@@ -1800,4 +1816,4 @@ Hooks.once("i18nInit", () => {
   // completa ("JMESA.Nucleo...") em nome, dica e opções: o próprio Foundry traduz ao mostrar
 });
 
-export { ABAS_DEUS, CAMPOS_DEUS, CAMPOS_NPC, TEXTOS_NPC, DETALHES, Dialogo, FP, FichaJournalClasse, ICONES_PAGINA, CHAVE_DADOS, LIMITES_REGRAS, LV, MOD, Menu, NOMES_MEJ, NOVOS, OFERTAS, REGRAS_CATS, REGRAS_MODELOS, REGRAS_STATUS, SECOES_DEUS, SIMBOLOS_DEUS, STATUS, STATUS_DEUS, TE, TEMAS, TIPOS, TIPOS_SAQUE, abrirFichaPadrao, abrirImagem, abrirJournal, abrirPermissoes, alternarFixado, enquadre, estiloEnquadre, alternarPastaOculta, analisar, apagarChave, apagarEntrada, atorDoJogador, atualizarTudo, avatar, aviso, avisoUmaVez, baixarJson, bolinhasDono, caminhoDaPasta, camposMoedas, chat, chavesMoedas, comoLista, converterDadosDeEntrada, corDaPasta, criarBauDoCombate, criarTipo, dadosDeMonks, derrotadosDo, diaAtual, dicaNota, dup, editarNotaMestre, ehGM, entradaOculta, entradas, esc, escolherTipoECriar, estaVisivel, estadoSecao, executarCompra, executarNota, executarPegar, executarPegarRecompensa, executarRolagemDiaria, exportarPasta, fichasDe, fixados, formatarMoedas, formatarPreco, garantirObjeto, gravarJunto, idsGM, importarDoMonks, importarJson, infoCon, itemLimpo, itemParaLoja, janela, dadosGet, dadosPadrao, dadosSet, dadosUnset, migrarFormato, mostrarAosJogadores, mostrarImagem, mostrarMoedas, paginaPendenteDoMonks, naFila, nomeDoTipoDePagina, nomeTema, notaMestre, novoId, obterJanela, obterPasta, op, opcoes, ordemNova, pastaMarcadaOculta, pastaOculta, pedir, podeLer, podeVer, podeVerSecao, precoDoItem, precoEmPo, qtdDaFicha, qtdDoItem, arredondarPo, receber, regrasMesa, relatarErro, desfazerPassos, resultadoParaItem, revelarPara, rotuloEstadoSecao, substituirMapa, temModulo, textoParaHtml, historiaParaHtml, tiposDePagina, visibilidade };
+export { alternarMenuJournal, ABAS_DEUS, CAMPOS_DEUS, CAMPOS_NPC, TEXTOS_NPC, DETALHES, Dialogo, FP, FichaJournalClasse, ICONES_PAGINA, CHAVE_DADOS, LIMITES_REGRAS, LV, MOD, Menu, NOMES_MEJ, NOVOS, OFERTAS, REGRAS_CATS, REGRAS_MODELOS, REGRAS_STATUS, SECOES_DEUS, SIMBOLOS_DEUS, STATUS, STATUS_DEUS, TE, TEMAS, TIPOS, TIPOS_SAQUE, abrirFichaPadrao, abrirImagem, abrirJournal, abrirPermissoes, alternarFixado, enquadre, estiloEnquadre, alternarPastaOculta, analisar, apagarChave, apagarEntrada, atorDoJogador, atualizarTudo, avatar, aviso, avisoUmaVez, baixarJson, bolinhasDono, caminhoDaPasta, camposMoedas, chat, chavesMoedas, comoLista, converterDadosDeEntrada, corDaPasta, criarBauDoCombate, criarTipo, dadosDeMonks, derrotadosDo, diaAtual, dicaNota, dup, editarNotaMestre, ehGM, entradaOculta, entradas, esc, escolherTipoECriar, estaVisivel, estadoSecao, executarCompra, executarNota, executarPegar, executarPegarRecompensa, executarRolagemDiaria, exportarPasta, fichasDe, fixados, formatarMoedas, formatarPreco, garantirObjeto, gravarJunto, idsGM, importarDoMonks, importarJson, infoCon, itemLimpo, itemParaLoja, janela, dadosGet, dadosPadrao, dadosSet, dadosUnset, migrarFormato, mostrarAosJogadores, mostrarImagem, mostrarMoedas, paginaPendenteDoMonks, naFila, nomeDoTipoDePagina, nomeTema, notaMestre, novoId, obterJanela, obterPasta, op, opcoes, ordemNova, pastaMarcadaOculta, pastaOculta, pedir, podeLer, podeVer, podeVerSecao, precoDoItem, precoEmPo, qtdDaFicha, qtdDoItem, arredondarPo, receber, regrasMesa, relatarErro, desfazerPassos, resultadoParaItem, revelarPara, rotuloEstadoSecao, substituirMapa, temModulo, textoParaHtml, historiaParaHtml, tiposDePagina, visibilidade };

@@ -1823,3 +1823,79 @@ li.jm-com-nota .entry-name::after { content: " \f249"; font-family: "Font Awesom
 @media (max-width: 700px) {
   #jm-rastreador { top: 56px; right: 8px; width: min(260px, calc(100vw - 16px)); max-height: 40vh; }
 }
+
+/* ===================== 6.1 — menu em tela cheia (atalho J) ===================== */
+/* A janela cobre a tela, sem moldura; as categorias ficam no alto, a lista e a página embaixo. */
+#journal-mesa.jm-codex { border: none; border-radius: 0; box-shadow: none; }
+#journal-mesa.jm-codex > .window-header,
+#journal-mesa.jm-codex > .window-resize-handle,
+#journal-mesa.jm-codex .window-resize-handle { display: none; }
+
+.jm-raiz.jm-codex-raiz { grid-template-rows: auto minmax(0, 1fr); }
+.jm-codex-raiz > .jm-lateral,
+.jm-codex-raiz > .jm-principal { grid-row: 2; }
+.jm-codex-topo {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px 0 20px;
+  background: var(--jm-superficie);
+  border-bottom: 1px solid var(--jm-linha, var(--jm-borda));
+  min-width: 0;
+}
+.jm-codex-nav {
+  flex: 1; min-width: 0;
+  display: flex; align-items: stretch; justify-content: safe center; gap: 2px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.jm-codex-nav::-webkit-scrollbar { display: none; }
+.jm-raiz .jm-codex-cat {
+  position: relative; flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 11px 13px; border: none; border-radius: 10px 10px 0 0;
+  background: transparent; color: var(--jm-suave);
+  font-family: var(--jm-fonte-titulo); font-size: 16px; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap;
+}
+.jm-raiz .jm-codex-cat:hover { color: var(--jm-texto); background: var(--jm-sup2); border-color: transparent; }
+.jm-raiz .jm-codex-cat.ativo { color: var(--jm-destaque); background: transparent; }
+.jm-codex-cat::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px;
+  border-radius: 3px 3px 0 0; background: transparent; transition: background 0.15s;
+}
+.jm-codex-cat.ativo::after { background: var(--jm-destaque); }
+.jm-codex-cat small { font-family: inherit; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--jm-sup2); color: var(--jm-suave); }
+.jm-codex-cat.ativo small { background: color-mix(in srgb, var(--jm-destaque) 18%, transparent); color: var(--jm-destaque); }
+.jm-codex-sep { flex: 0 0 1px; align-self: center; height: 24px; margin: 0 6px 4px; background: var(--jm-linha, var(--jm-borda)); }
+.jm-codex-acoes { display: flex; gap: 4px; align-self: center; padding-bottom: 4px; }
+.jm-raiz .jm-codex-acoes button { width: 38px; height: 38px; padding: 0; justify-content: center; background: transparent; border-color: transparent; color: var(--jm-suave); font-size: 16px; }
+.jm-raiz .jm-codex-acoes button:hover { background: var(--jm-sup2); color: var(--jm-texto); }
+
+/* com pouco espaço, a contagem de cada categoria sai primeiro */
+@container jm (max-width: 1750px) { .jm-codex-cat small { display: none; } }
+/* notebook e tablet deitado: as categorias ficam só com o nome, para caberem numa linha */
+@container jm ((min-width: 761px) and (max-width: 1450px)) {
+  .jm-raiz .jm-codex-cat { padding-inline: 9px; }
+  .jm-codex-cat > i { display: none; }
+}
+
+/* botão que abre o menu, no fim da linha das abas */
+.jm-raiz .jm-codex-btn { align-self: center; flex: 0 0 auto; width: 34px; height: 32px; padding: 0; justify-content: center; background: transparent; border-color: transparent; color: var(--jm-suave); }
+.jm-raiz .jm-codex-btn:hover { background: var(--jm-sup2); color: var(--jm-texto); }
+
+/* no menu, a página tem um fundo com um leve tom do destaque */
+.jm-codex-raiz .jm-conteudo { background: linear-gradient(180deg, var(--jm-fundo) 0%, color-mix(in srgb, var(--jm-destaque) 7%, var(--jm-fundo)) 100%); }
+
+/* menu numa janela estreita (celular, tablet em pé): categorias rolando de lado, menores */
+@container jm (max-width: 760px) {
+  .jm-codex-topo { padding: 6px 6px 0 8px; gap: 4px; }
+  .jm-codex-nav { justify-content: flex-start; }
+  .jm-raiz .jm-codex-cat { font-size: 15px; padding: 8px 10px 12px; gap: 6px; }
+  .jm-codex-cat small { display: none; }
+  /* a gaveta da lista começa abaixo das categorias */
+  .jm-codex-raiz > .jm-lateral { top: var(--jm-codex-alt, 52px); }
+  .jm-raiz.jm-codex-raiz.jm-lista-aberta:not(.jm-sem-pagina) .jm-lateral-fundo { top: var(--jm-codex-alt, 52px); }
+}
+@media (max-height: 520px) {
+  #journal-mesa .jm-codex-raiz > .jm-lateral,
+  #journal-mesa .jm-raiz.jm-codex-raiz.jm-lista-aberta:not(.jm-sem-pagina) .jm-lateral-fundo { top: var(--jm-codex-alt, 52px); }
+  #journal-mesa .jm-raiz .jm-codex-cat { font-size: 14px; padding: 6px 10px 10px; }
+}

@@ -1,5 +1,16 @@
 # Histórico de versões — Journal da Mesa
 
+## 6.1.0
+
+### Menu em tela cheia (tecla J)
+- **Atalho de teclado.** Aperte **J** para abrir o Journal da Mesa cobrindo a tela inteira, sem a moldura da janela. **J** de novo ou **Esc** fecha. Vale para o mestre e para os jogadores, e cada um continua vendo só o que pode ver.
+- **Categorias no alto.** Missões, NPCs, Locais, Organizações, Lojas, Divindades, Histórias, Baús, Anotações e Diários (só os que têm páginas, com a quantidade ao lado em telas grandes), mais Linha do tempo, Jornais e Notícias, Regras da Mesa e, se ligado, Nexus. Clicar numa categoria filtra a lista; a categoria escolhida fica marcada.
+- **Troque a tecla.** O atalho é nativo do Foundry: em *Configurar controles → Journal da Mesa* cada pessoa troca a tecla, junta Shift/Ctrl ou tira o atalho.
+- **Sem teclado.** O botão de expandir no fim da linha das abas abre o mesmo menu (útil no tablet). No menu, o botão de recolher volta para a janela no tamanho de antes.
+- **Em tela estreita** as categorias rolam de lado e a lista abre em gaveta logo abaixo delas.
+- **API:** `game.modules.get("journal-mesa").api.menu()` abre e fecha o menu, para quem prefere uma macro.
+- Teste novo no `tests/janela.test.mjs` (atalho, abrir, alternar, voltar ao tamanho de antes e categorias).
+
 ## 6.0.0
 
 ### Tablets e celulares

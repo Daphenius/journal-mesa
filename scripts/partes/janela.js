@@ -74,6 +74,23 @@ function guardarLateral(px) {
 /** Celular: o menor lado da tela tem até 600 px. Tablets e computadores ficam de fora. */
 const telaPequena = () => Math.min(window.innerWidth || 1280, window.innerHeight || 800) <= 600;
 
+/** A tela inteira do Foundry (posição de uma janela que cobre tudo). */
+const telaInteira = () => ({ left: 0, top: 0, width: window.innerWidth || 1280, height: window.innerHeight || 800 });
+const pick = (o, ks) => Object.fromEntries(ks.filter((k) => o?.[k] != null).map((k) => [k, o[k]]));
+
+/** Ordem das categorias no alto do menu em tela cheia (só aparecem as que têm páginas na lista). */
+const ORDEM_MENU = ["quest", "person", "place", "organization", "shop", "deus", "historia", "loot", "journalentry", "diario", "outro"];
+
+/** Tecla do atalho do menu, como o jogador configurou (ex.: "J" ou "Shift+J"); vazio sem atalho. */
+function teclaDoMenu() {
+  try {
+    const b = game.keybindings?.get?.(MOD, "menuTelaCheia")?.[0];
+    if (!b?.key) return "";
+    const tecla = b.key.replace(/^Key|^Digit/, "");
+    return [...(b.modifiers ?? []), tecla].join("+");
+  } catch { return ""; }
+}
+
 /** Momento do último toque longo que abriu um menu: o clique e o arrastar que vêm logo depois são ignorados. */
 let toqueLongoEm = 0;
 const acabouDeAbrirMenu = () => Date.now() - toqueLongoEm < 800;
@@ -124,6 +141,10 @@ class JournalApp extends ApplicationV2 {
   _ultima = null;
   /** Janela estreita (celular, tablet em pé): a lista de páginas vira uma gaveta; aqui fica se ela está aberta. */
   listaAberta = false;
+  /** Menu em tela cheia (6.1): a janela cobre a tela, sem moldura, com as categorias no alto. Abre pelo atalho. */
+  modoMenu = false;
+  /** Posição da janela antes do menu em tela cheia, para voltar a ela. */
+  _posAntes = null;
 
   /** Tamanho inicial proporcional à tela (5.5): grande em monitores grandes, sem passar da tela nos pequenos.
    *  Em celular (6.0) a janela ocupa a tela inteira. */
@@ -145,6 +166,9 @@ class JournalApp extends ApplicationV2 {
       /* lista lateral, abas e barra */
       abrir: JournalApp._abrir,
       alternarLista: JournalApp._alternarLista,
+      modoMenu: JournalApp._modoMenu,
+      menuGrupo: JournalApp._menuGrupo,
+      fecharJanela: JournalApp._fecharJanela,
       menuItem: JournalApp._menuItem,
       fecharAba: JournalApp._fecharAba,
       fecharTodas: JournalApp._fecharTodas,
@@ -384,6 +408,30 @@ class JournalApp extends ApplicationV2 {
         <i class="${fixa ? "fa-solid fa-thumbtack" : t.icone}"></i><span>${esc(j.name)}</span>
         ${fixa ? "" : `<a class="jm-aba-x" data-action="fecharAba" data-id="${id}"><i class="fa-solid fa-xmark"></i></a>`}</div>`;
     }).join("");
+    /* menu em tela cheia: categorias no alto (tipos com páginas na lista e os painéis do rodapé) */
+    const tecla = teclaDoMenu();
+    const dicaMenu = tecla ? `${T("Janela.MenuEmTelaCheia")} (${tecla})` : T("Janela.MenuEmTelaCheia");
+    let topoMenu = "";
+    if (this.modoMenu) {
+      const especialAtivo = this.ativa?.startsWith("__");
+      const cat = (attrs, ativo, icone, rotulo, n) => `<button type="button" class="jm-codex-cat ${ativo ? "ativo" : ""}" ${attrs}><i class="${icone}"></i><span>${rotulo}</span>${n != null ? `<small>${n}</small>` : ""}</button>`;
+      const tiposMenu = ORDEM_MENU.filter((k) => contagem[k]).map((k) => cat(`data-action="menuGrupo" data-grupo="${k}"`, this.grupo === k && !especialAtivo, TIPOS[k].icone, esc(TIPOS[k].plural), contagem[k]));
+      const paineis = [["__linha", true], ["__jornais", true], ["__regras", true], ["__nexus", Nexus.ligado() && (gm || Nexus.jogadoresVeem())]]
+        .filter(([, ok]) => ok).map(([id]) => cat(`data-action="abrirEspecial" data-id="${id}"`, this.ativa === id, ESPECIAIS[id][1], ESPECIAIS[id][0]));
+      topoMenu = `<header class="jm-codex-topo">
+        <nav class="jm-codex-nav">
+          ${cat(`data-action="menuGrupo" data-grupo="todos"`, this.grupo === "todos" && !especialAtivo, "fa-solid fa-layer-group", T("Janela.Tudo"), naLista.length)}
+          ${tiposMenu.join("")}
+          ${paineis.length ? `<span class="jm-codex-sep"></span>${paineis.join("")}` : ""}
+        </nav>
+        <div class="jm-codex-acoes">
+          <button type="button" data-action="modoMenu" data-tooltip="${T("Janela.VoltarParaAJanela")}" aria-label="${T("Janela.VoltarParaAJanela")}"><i class="fa-solid fa-compress"></i></button>
+          <button type="button" data-action="fecharJanela" data-tooltip="${T("Nucleo.Fechar")}${tecla ? ` (${tecla} / Esc)` : " (Esc)"}" aria-label="${T("Nucleo.Fechar")}"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </header>`;
+    }
+    const botaoMenu = this.modoMenu ? "" : `<button type="button" class="jm-codex-btn" data-action="modoMenu" data-tooltip="${dicaMenu}" aria-label="${T("Janela.MenuEmTelaCheia")}"><i class="fa-solid fa-expand"></i></button>`;
+
     const fecharTodas = this.abas.length - fix.length > 1
       ? `<a class="jm-fechar-todas" data-action="fecharTodas" data-tooltip="${T("Janela.FechaAsAbasNaoApaga")}"><i class="fa-solid fa-xmark"></i> ${T("Janela.FecharTodas")}</a>` : "";
 
@@ -393,7 +441,8 @@ class JournalApp extends ApplicationV2 {
       : especial ? await especial.html(null, this, { visiveis })
       : this.ativa ? await this._pagina(this._entry(), visiveis) : this._boasVindas();
 
-    return `<div class="jm-raiz ${this.listaAberta ? "jm-lista-aberta" : ""} ${this.ativa ? "" : "jm-sem-pagina"}" style="--jm-lateral:${larguraLateral()}px">
+    return `<div class="jm-raiz ${this.listaAberta ? "jm-lista-aberta" : ""} ${this.ativa ? "" : "jm-sem-pagina"} ${this.modoMenu ? "jm-codex-raiz" : ""}" style="--jm-lateral:${larguraLateral()}px">
+      ${topoMenu}
       <aside class="jm-lateral">
         <div class="jm-lateral-borda" data-tooltip="${T("Janela.ArrasteParaAjustarALista")}"></div>
         <div class="jm-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="${T("Janela.Buscar")}" value="${esc(this.filtro)}">${filtroBtn}</div>
@@ -405,7 +454,7 @@ class JournalApp extends ApplicationV2 {
       </aside>
       <div class="jm-lateral-fundo" data-action="alternarLista"></div>
       <section class="jm-principal">
-        <nav class="jm-abas"><button type="button" class="jm-lista-btn" data-action="alternarLista" data-tooltip="${T("Janela.ListaDePaginas")}" aria-label="${T("Janela.ListaDePaginas")}"><i class="fa-solid fa-bars"></i></button><div class="jm-abas-lista">${abas || `<span class="jm-abas-vazio">${T("Janela.AbraUmaPaginaNaLista")}</span>`}</div>${fecharTodas}</nav>
+        <nav class="jm-abas"><button type="button" class="jm-lista-btn" data-action="alternarLista" data-tooltip="${T("Janela.ListaDePaginas")}" aria-label="${T("Janela.ListaDePaginas")}"><i class="fa-solid fa-bars"></i></button><div class="jm-abas-lista">${abas || `<span class="jm-abas-vazio">${T("Janela.AbraUmaPaginaNaLista")}</span>`}</div>${fecharTodas}${botaoMenu}</nav>
         <div class="jm-conteudo">${corpo}</div>
         <div class="jm-dia-canto">
           <span data-tooltip="${T("Janela.DiaDoMundoAsOfertas")}"><i class="fa-solid fa-sun"></i> ${T("Comum.Dia2")} ${diaAtual()}</span>
@@ -463,6 +512,11 @@ class JournalApp extends ApplicationV2 {
       this._fecharMenus = null;
     }
     if (this._aoMudarTela) { window.removeEventListener("resize", this._aoMudarTela); this._aoMudarTela = null; }
+    if (this.modoMenu) {
+      this.modoMenu = false;
+      if (this._posAntes) Object.assign(this.position, this._posAntes);   // só o tamanho guardado; a janela já está saindo
+      this._posAntes = null;
+    }
     return super.close(options);
   }
 
@@ -487,6 +541,9 @@ class JournalApp extends ApplicationV2 {
     content.innerHTML = html;
     for (const r of rascunhos) { const el = content.querySelector(r.sel); if (el) { if (el.type === "checkbox") el.checked = r.valor; else el.value = r.valor; } }
     this.element.dataset.tema = game.settings.get(MOD, "tema");
+    this.element.classList.toggle("jm-codex", this.modoMenu);
+    const topoMenu = content.querySelector(".jm-codex-topo");
+    if (topoMenu) content.querySelector(".jm-raiz")?.style.setProperty("--jm-codex-alt", `${topoMenu.offsetHeight || 52}px`);
     const c = content.querySelector(".jm-conteudo");
     if (c && mesma) c.scrollTop = rolagem;
     const l = content.querySelector(".jm-lista");
@@ -586,7 +643,7 @@ class JournalApp extends ApplicationV2 {
     /* celular: a janela acompanha a tela (girar o aparelho, barra do navegador que some e volta) */
     if (!this._aoMudarTela) {
       this._aoMudarTela = foundry.utils.debounce(() => {
-        if (this.rendered && telaPequena()) this.setPosition({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
+        if (this.rendered && (telaPequena() || this.modoMenu)) this.setPosition(telaInteira());
       }, 120);
       window.addEventListener("resize", this._aoMudarTela);
     }
@@ -887,6 +944,40 @@ class JournalApp extends ApplicationV2 {
   static _alternarLista() {
     this.listaAberta = !this.listaAberta;
     this.element?.querySelector(".jm-raiz")?.classList.toggle("jm-lista-aberta", this.listaAberta);
+  }
+
+  /** Abre o menu em tela cheia; com ele aberto, volta para a janela. */
+  static _modoMenu() { return this.modoMenu ? this.sairDoMenu() : this.abrirMenu(); }
+
+  /** Categoria do menu em tela cheia: filtra a lista por tipo. Na janela estreita, abre a gaveta com a lista já filtrada. */
+  static _menuGrupo(ev, el) {
+    this.grupo = el.dataset.grupo;
+    if (this.ativa?.startsWith("__")) this.ativa = this.abas.filter((id) => !id.startsWith("__")).at(-1) ?? null;
+    this.listaAberta = true;
+    this.render();
+  }
+
+  static _fecharJanela() { this.close(); }
+
+  /** Menu em tela cheia: guarda a posição de janela, cobre a tela e mostra as categorias no alto. */
+  async abrirMenu() {
+    if (!this.modoMenu) this._posAntes = { ...pick(this.position, ["left", "top", "width", "height"]) };
+    this.modoMenu = true;
+    if (!this.rendered) Object.assign(this.position, telaInteira());
+    await this.render({ force: true });
+    this.setPosition(telaInteira());
+    this.bringToFront?.();
+    return this;
+  }
+
+  /** Sai do menu em tela cheia e volta para a janela no tamanho de antes (no celular continua em tela cheia). */
+  async sairDoMenu() {
+    if (!this.modoMenu) return this;
+    this.modoMenu = false;
+    const antes = this._posAntes; this._posAntes = null;
+    await this.render();
+    this.setPosition(telaPequena() ? telaInteira() : (antes ?? {}));
+    return this;
   }
 
   /** Botão "⋮" de uma página ou pasta da lista: o mesmo menu do botão direito. */

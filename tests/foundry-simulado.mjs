@@ -226,7 +226,7 @@ export const game = {
   combats: new Colecao(),
   scenes: { current: null },
   socket: { on() {}, emit() {} },
-  keybindings: { register() {} },
+  keybindings: { _reg: new Map(), register(mod, k, cfg) { this._reg.set(`${mod}.${k}`, cfg); }, get(mod, k) { return this._reg.get(`${mod}.${k}`)?.editable ?? []; } },
   clipboard: { copyPlainText: async () => {} },
   packs: new Colecao()
 };
@@ -243,7 +243,8 @@ class DialogV2 {
   static async wait(cfg) { dialogos.registro.push({ tipo: "wait", cfg }); return dialogos.respostas.length ? dialogos.respostas.shift() : null; }
 }
 class ApplicationV2 {
-  constructor(o = {}) { this.options = o; this.rendered = false; }
+  constructor(o = {}) { this.options = o; this.rendered = false; this.position = { ...(o.position ?? {}) }; }
+  setPosition(p = {}) { Object.assign(this.position, p); return this.position; }
   static DEFAULT_OPTIONS = {};
   async render() { this.rendered = true; return this; }
   async close() { this.rendered = false; }

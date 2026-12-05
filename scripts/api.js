@@ -29,7 +29,7 @@
  * @returns {object}    O objeto que vai em game.modules.get("journal-mesa").api.
  */
 export function montarApi(dep) {
-  const { MOD, ehGM, diaAtual, abrirJournal, criarBauDoCombate, importarJson, importarDoMonks, criarTipo, renovarEstoques, fixados, obterJanela, Nexus, apiJornais } = dep;
+  const { MOD, ehGM, diaAtual, abrirJournal, alternarMenuJournal, criarBauDoCombate, importarJson, importarDoMonks, criarTipo, renovarEstoques, fixados, obterJanela, Nexus, apiJornais } = dep;
   return {
     /**
      * Abre a janela do Journal da Mesa. Com `id`, abre o Diário nesse id numa aba (se existir no mundo).
@@ -39,6 +39,13 @@ export function montarApi(dep) {
      * @example game.modules.get("journal-mesa").api.abrir(game.journal.getName("Taverna do Javali").id);
      */
     abrir: abrirJournal,
+
+    /**
+     * Menu em tela cheia (o mesmo do atalho de teclado, J por padrão): abre; com ele aberto, fecha.
+     * @returns {JournalApp}  A janela do Journal.
+     * @example game.modules.get("journal-mesa").api.menu();
+     */
+    menu: alternarMenuJournal,
 
     /**
      * Cria um Baú de saque com os itens e moedas dos inimigos derrotados de um combate (mestre).
